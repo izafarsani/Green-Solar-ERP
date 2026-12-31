@@ -41,7 +41,7 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           <div className="grid gap-3 rounded-[10px] border border-[#E4E7EC] bg-white p-4 sm:grid-cols-2">
             <label className="block text-xs">
               <span className="mb-1 block font-semibold text-[#5F687C]">Supplier</span>
@@ -153,7 +153,7 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
           </div>
 
           {/* Recent Stock Receipts */}
-          <div className="rounded-[10px] border border-[#E4E7EC] bg-white p-4">
+          <div className="overflow-x-auto rounded-[10px] border border-[#E4E7EC] bg-white p-4">
             <h3 className="mb-3 text-sm font-semibold text-[#14243A]">Recent Stock Receipts</h3>
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#E4E7EC] text-[10px] uppercase text-[#5F687C]">

@@ -74,43 +74,49 @@ export default function DashboardPage({ onNavigate }: Props) {
       </div>
 
       {/* Hero KPI Row */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         <div className="rounded-[10px] border border-[#14243A] bg-[#14243A] p-5 text-white">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#B7C7E4]">Today's Sales (Posted)</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#16A36A]/25 px-2 py-0.5 text-[11px] font-semibold text-[#C0FFD7]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="whitespace-nowrap text-xs font-medium text-[#B7C7E4]">
+              Today's Sales (Posted)
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#16A36A]/25 px-2 py-0.5 text-[11px] font-semibold text-[#C0FFD7]">
               <TrendingUp className="h-3 w-3" /> +14.2%
             </span>
           </div>
-          <p className="mt-3 font-mono text-3xl font-bold tracking-tight tabular">
+          <p className="mt-3 whitespace-nowrap font-mono text-2xl font-bold tracking-tight tabular xl:text-3xl">
             PKR 642,000
           </p>
           <p className="mt-1.5 text-xs text-[#B7C7E4]">vs yesterday · 5 posted invoices today</p>
         </div>
 
         <div className="rounded-[10px] border border-[#E4E7EC] bg-white p-5">
-          <span className="text-xs font-medium text-[#5F687C]">Month-to-Date Sales</span>
-          <p className="mt-3 font-mono text-2xl font-bold text-[#14243A] tabular">
+          <span className="whitespace-nowrap text-xs font-medium text-[#5F687C]">
+            Month-to-Date Sales
+          </span>
+          <p className="mt-3 whitespace-nowrap font-mono text-2xl font-bold text-[#14243A] tabular">
             PKR 8,450,000
           </p>
           <p className="mt-1.5 text-xs text-[#5F687C]">38 posted invoices · December 2026</p>
         </div>
 
         <div className="rounded-[10px] border border-[#E4E7EC] bg-white p-5">
-          <span className="text-xs font-medium text-[#5F687C]">Stock Value (On Hand)</span>
-          <p className="mt-3 font-mono text-2xl font-bold text-[#14243A] tabular">
+          <span className="whitespace-nowrap text-xs font-medium text-[#5F687C]">
+            Stock Value (On Hand)
+          </span>
+          <p className="mt-3 whitespace-nowrap font-mono text-2xl font-bold text-[#14243A] tabular">
             PKR 14,680,000
           </p>
-          <div className="mt-2 flex items-center gap-3 text-xs font-semibold">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold">
             <button
               onClick={() => onNavigate("quotations")}
-              className="inline-flex items-center gap-1 text-[#16A36A] hover:underline"
+              className="inline-flex items-center gap-1 whitespace-nowrap text-[#16A36A] hover:underline"
             >
               <FileText className="h-3.5 w-3.5" /> New Quotation
             </button>
             <button
               onClick={() => onNavigate("purchases")}
-              className="inline-flex items-center gap-1 text-[#14243A] hover:underline"
+              className="inline-flex items-center gap-1 whitespace-nowrap text-[#14243A] hover:underline"
             >
               <PackagePlus className="h-3.5 w-3.5" /> Receive Stock
             </button>
@@ -151,7 +157,7 @@ export default function DashboardPage({ onNavigate }: Props) {
       {/* Chart + Action Required */}
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Grouped Bar Chart */}
-        <section className="rounded-[10px] border border-[#E4E7EC] bg-white p-5 lg:col-span-2">
+        <section className="min-w-0 rounded-[10px] border border-[#E4E7EC] bg-white p-5 lg:col-span-2">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-[#14243A]">
@@ -169,22 +175,22 @@ export default function DashboardPage({ onNavigate }: Props) {
             </div>
           </div>
 
-          <div className="flex h-60 items-end justify-between gap-3 border-b border-[#E4E7EC] px-2 pb-2">
+          <div className="flex h-60 items-end justify-between gap-1.5 border-b border-[#E4E7EC] px-1 pb-2 sm:gap-3 sm:px-2">
             {TREND_7_DAYS.map((point) => (
-              <div key={point.day} className="flex flex-1 flex-col items-center gap-2">
-                <div className="flex h-48 w-full items-end justify-center gap-1.5">
+              <div key={point.day} className="flex min-w-0 flex-1 flex-col items-center gap-2">
+                <div className="flex h-48 w-full items-end justify-center gap-1 sm:gap-1.5">
                   <div
                     title={`Sales: PKR ${point.sales}k`}
                     style={{ height: `${(point.sales / maxTrend) * 100}%` }}
-                    className="w-4 rounded-t bg-[#14243A] transition-all sm:w-5"
+                    className="w-2.5 rounded-t bg-[#14243A] transition-all sm:w-5"
                   />
                   <div
                     title={`Collected: PKR ${point.collected}k`}
                     style={{ height: `${(point.collected / maxTrend) * 100}%` }}
-                    className="w-4 rounded-t bg-[#16A36A] transition-all sm:w-5"
+                    className="w-2.5 rounded-t bg-[#16A36A] transition-all sm:w-5"
                   />
                 </div>
-                <span className="text-[11px] font-medium text-[#5F687C]">{point.day}</span>
+                <span className="text-[10px] font-medium text-[#5F687C] sm:text-[11px]">{point.day}</span>
               </div>
             ))}
           </div>
@@ -244,50 +250,52 @@ export default function DashboardPage({ onNavigate }: Props) {
       </div>
 
       {/* Recent Posted Invoices */}
-      <section className="rounded-[10px] border border-[#E4E7EC] bg-white">
-        <div className="flex items-center justify-between border-b border-[#E4E7EC] px-5 py-4">
+      <section className="min-w-0 rounded-[10px] border border-[#E4E7EC] bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E7EC] px-5 py-4">
           <h2 className="text-base font-semibold text-[#14243A]">Recent Posted Invoices</h2>
           <button
             onClick={() => onNavigate("pos")}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#16A36A] hover:underline"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-[#16A36A] hover:underline"
           >
             Open POS Counter <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[680px] text-left text-sm">
             <thead className="border-b border-[#E4E7EC] bg-[#F5F7FA] text-[11px] font-semibold uppercase tracking-wider text-[#5F687C]">
               <tr>
-                <th className="px-5 py-3">Invoice #</th>
-                <th className="px-5 py-3">Customer</th>
-                <th className="px-5 py-3">Items Summary</th>
-                <th className="px-5 py-3 text-right">Total (PKR)</th>
-                <th className="px-5 py-3 text-right">Paid</th>
-                <th className="px-5 py-3 text-right">Balance</th>
-                <th className="px-5 py-3">Status</th>
+                <th className="whitespace-nowrap px-5 py-3">Invoice #</th>
+                <th className="whitespace-nowrap px-5 py-3">Customer</th>
+                <th className="whitespace-nowrap px-5 py-3">Items Summary</th>
+                <th className="whitespace-nowrap px-5 py-3 text-right">Total (PKR)</th>
+                <th className="whitespace-nowrap px-5 py-3 text-right">Paid</th>
+                <th className="whitespace-nowrap px-5 py-3 text-right">Balance</th>
+                <th className="whitespace-nowrap px-5 py-3">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E4E7EC]">
               {RECENT_INVOICES.map((inv) => (
                 <tr key={inv.id} className="hover:bg-[#F5F7FA]/70">
-                  <td className="px-5 py-3 font-mono text-xs font-semibold text-[#14243A]">
+                  <td className="whitespace-nowrap px-5 py-3 font-mono text-xs font-semibold text-[#14243A]">
                     {inv.invoiceNo}
                   </td>
-                  <td className="px-5 py-3 font-medium text-[#182230]">{inv.customer}</td>
+                  <td className="whitespace-nowrap px-5 py-3 font-medium text-[#182230]">
+                    {inv.customer}
+                  </td>
                   <td className="px-5 py-3 text-xs text-[#5F687C]">{inv.itemsSummary}</td>
-                  <td className="px-5 py-3 text-right font-mono text-xs font-semibold tabular">
+                  <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-xs font-semibold tabular">
                     {formatPKR(inv.total)}
                   </td>
-                  <td className="px-5 py-3 text-right font-mono text-xs text-[#16A36A] tabular">
+                  <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-xs text-[#16A36A] tabular">
                     {formatPKR(inv.paid)}
                   </td>
-                  <td className="px-5 py-3 text-right font-mono text-xs text-[#DC3545] tabular">
+                  <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-xs text-[#DC3545] tabular">
                     {inv.balance > 0 ? formatPKR(inv.balance) : "—"}
                   </td>
-                  <td className="px-5 py-3">
+                  <td className="whitespace-nowrap px-5 py-3">
                     <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                         inv.status === "Paid"
                           ? "bg-[#C0FFD7] text-[#003921]"
                           : "bg-[#FFEEDB] text-[#402D0C]"

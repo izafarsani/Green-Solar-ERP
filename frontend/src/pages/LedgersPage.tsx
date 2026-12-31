@@ -136,7 +136,7 @@ export default function LedgersPage({ customers, onNavigate }: Props) {
         </aside>
 
         {/* Statement */}
-        <section className="rounded-[10px] border border-[#E4E7EC] bg-white lg:col-span-2">
+        <section className="min-w-0 rounded-[10px] border border-[#E4E7EC] bg-white lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E7EC] px-5 py-4">
             <div>
               <h2 className="text-base font-semibold text-[#14243A]">
@@ -155,7 +155,7 @@ export default function LedgersPage({ customers, onNavigate }: Props) {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[560px] text-left text-sm">
               <thead className="border-b border-[#E4E7EC] bg-[#F5F7FA] text-[11px] font-semibold uppercase text-[#5F687C]">
                 <tr>
                   <th className="px-5 py-3">Date</th>

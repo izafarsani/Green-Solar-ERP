@@ -65,7 +65,7 @@ export default function AddCustomerPage({ customers, onAddCustomer, onNavigate }
       <div className="grid gap-6 lg:grid-cols-3">
         <form
           onSubmit={handleSubmit}
-          className="space-y-5 rounded-[10px] border border-[#E4E7EC] bg-white p-6 lg:col-span-2"
+          className="min-w-0 space-y-5 rounded-[10px] border border-[#E4E7EC] bg-white p-6 lg:col-span-2"
         >
           <div>
             <h2 className="mb-3 text-sm font-semibold text-[#14243A]">

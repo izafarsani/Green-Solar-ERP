@@ -52,11 +52,11 @@ export default function InventoryPage() {
             Real-time stock derived from posted movements · Flexible units &amp; conversions enabled
           </p>
         </div>
-        <div className="flex gap-2">
-          <button className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E7EC] bg-white px-4 py-2 text-xs font-semibold text-[#182230] hover:bg-[#EFF1F4]">
+        <div className="flex shrink-0 gap-2">
+          <button className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E4E7EC] bg-white px-4 py-2 text-xs font-semibold text-[#182230] hover:bg-[#EFF1F4]">
             <Download className="h-3.5 w-3.5" /> Export CSV
           </button>
-          <button className="inline-flex items-center gap-1.5 rounded-full bg-[#16A36A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#128A59]">
+          <button className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#16A36A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#128A59]">
             <Plus className="h-3.5 w-3.5" /> Add Product
           </button>
         </div>
@@ -131,18 +131,18 @@ export default function InventoryPage() {
 
       {/* Table */}
       <div className="overflow-x-auto rounded-[10px] border border-[#E4E7EC] bg-white">
-        <table className="w-full text-left text-sm">
+        <table className="w-full min-w-[920px] text-left text-sm">
           <thead className="border-b border-[#E4E7EC] bg-[#F5F7FA] text-[11px] font-semibold uppercase tracking-wider text-[#5F687C]">
             <tr>
-              <th className="px-4 py-3">Product Name</th>
-              <th className="px-4 py-3">SKU</th>
-              <th className="px-4 py-3">Category</th>
-              <th className="px-4 py-3">Unit</th>
-              <th className="px-4 py-3 text-right">Available</th>
-              <th className="px-4 py-3 text-right">Purchase</th>
-              <th className="px-4 py-3 text-right">Fixed Price</th>
-              <th className="px-4 py-3 text-right">Stock Value</th>
-              <th className="px-4 py-3">Status</th>
+              <th className="whitespace-nowrap px-4 py-3">Product Name</th>
+              <th className="whitespace-nowrap px-4 py-3">SKU</th>
+              <th className="whitespace-nowrap px-4 py-3">Category</th>
+              <th className="whitespace-nowrap px-4 py-3">Unit</th>
+              <th className="whitespace-nowrap px-4 py-3 text-right">Available</th>
+              <th className="whitespace-nowrap px-4 py-3 text-right">Purchase</th>
+              <th className="whitespace-nowrap px-4 py-3 text-right">Fixed Price</th>
+              <th className="whitespace-nowrap px-4 py-3 text-right">Stock Value</th>
+              <th className="whitespace-nowrap px-4 py-3">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E4E7EC]">
@@ -150,33 +150,37 @@ export default function InventoryPage() {
               const isLow = p.stock <= p.minStock;
               return (
                 <tr key={p.id} className="hover:bg-[#F5F7FA]/70">
-                  <td className="px-4 py-3">
+                  <td className="whitespace-nowrap px-4 py-3">
                     <p className="font-semibold text-[#182230]">{p.name}</p>
                     <p className="text-xs text-[#5F687C]">{p.subtitle}</p>
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs text-[#14243A]">{p.sku}</td>
-                  <td className="px-4 py-3 text-xs text-[#5F687C]">{p.category}</td>
-                  <td className="px-4 py-3 text-xs text-[#5F687C]">
+                  <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-[#14243A]">
+                    {p.sku}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-[#5F687C]">
+                    {p.category}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-[#5F687C]">
                     <span className="font-medium text-[#182230]">{p.unit}</span>
                     {p.conversionNote && (
                       <span className="block text-[10px] text-[#8E9194]">{p.conversionNote}</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs font-bold tabular">
+                  <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs font-bold tabular">
                     {p.stock} {p.unit}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs text-[#5F687C] tabular">
+                  <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs text-[#5F687C] tabular">
                     {formatPKR(p.purchasePrice)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-[#14243A] tabular">
+                  <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs font-semibold text-[#14243A] tabular">
                     {formatPKR(p.salePrice)}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular">
+                  <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs font-semibold tabular">
                     {formatPKR(p.stock * p.purchasePrice)}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="whitespace-nowrap px-4 py-3">
                     <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                         isLow
                           ? "bg-[#FFEEDB] text-[#402D0C]"
                           : "bg-[#C0FFD7] text-[#003921]"

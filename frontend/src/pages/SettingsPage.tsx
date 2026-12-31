@@ -17,7 +17,7 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <div className="inline-flex rounded-lg border border-[#E4E7EC] bg-white p-1">
+      <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-[#E4E7EC] bg-white p-1">
         {[
           { id: "users", label: "Users & Roles", icon: ShieldCheck },
           { id: "print", label: "A4 & 80mm Print", icon: Printer },
@@ -28,7 +28,7 @@ export default function SettingsPage() {
             <button
               key={t.id}
               onClick={() => setTab(t.id as typeof tab)}
-              className={`inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-xs font-semibold ${
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-semibold ${
                 tab === t.id ? "bg-[#14243A] text-white" : "text-[#5F687C]"
               }`}
             >
@@ -40,7 +40,7 @@ export default function SettingsPage() {
 
       {tab === "users" && (
         <div className="grid gap-6 lg:grid-cols-3">
-          <section className="overflow-x-auto rounded-[10px] border border-[#E4E7EC] bg-white lg:col-span-2">
+          <section className="min-w-0 overflow-x-auto rounded-[10px] border border-[#E4E7EC] bg-white lg:col-span-2">
             <div className="flex items-center justify-between border-b border-[#E4E7EC] px-5 py-4">
               <h2 className="text-base font-semibold text-[#14243A]">Shop Staff &amp; Roles</h2>
               <button className="inline-flex items-center gap-1.5 rounded-full bg-[#16A36A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#128A59]">
@@ -62,13 +62,13 @@ export default function SettingsPage() {
                       <p className="font-semibold text-[#182230]">{member.name}</p>
                       <p className="text-xs text-[#5F687C]">{member.email}</p>
                     </td>
-                    <td className="px-5 py-3">
-                      <span className="rounded-full bg-[#14243A]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#14243A]">
+                    <td className="whitespace-nowrap px-5 py-3">
+                      <span className="inline-flex whitespace-nowrap rounded-full bg-[#14243A]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#14243A]">
                         {member.role}
                       </span>
                     </td>
-                    <td className="px-5 py-3">
-                      <span className="rounded-full bg-[#C0FFD7] px-2.5 py-0.5 text-[11px] font-semibold text-[#003921]">
+                    <td className="whitespace-nowrap px-5 py-3">
+                      <span className="inline-flex whitespace-nowrap rounded-full bg-[#C0FFD7] px-2.5 py-0.5 text-[11px] font-semibold text-[#003921]">
                         {member.status}
                       </span>
                     </td>

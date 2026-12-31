@@ -53,7 +53,7 @@ export default function QuotationPage({ onNavigate }: { onNavigate: (r: RouteId)
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-[#E4E7EC] bg-white p-4">
             <span className="text-[11px] font-semibold uppercase text-[#8E9194]">Quick Add:</span>
             {PRODUCTS.slice(0, 5).map((p) => (

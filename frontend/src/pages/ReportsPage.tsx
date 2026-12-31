@@ -105,10 +105,10 @@ function Row({
   accent?: string;
 }) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between gap-3">
       <span className={muted ? "text-[#5F687C]" : "text-[#182230]"}>{label}</span>
       <span
-        className={`font-mono tabular ${bold ? "font-bold" : "font-medium"} ${
+        className={`shrink-0 whitespace-nowrap font-mono tabular ${bold ? "font-bold" : "font-medium"} ${
           accent || (muted ? "text-[#5F687C]" : "text-[#14243A]")
         }`}
       >

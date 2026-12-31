@@ -107,7 +107,7 @@ export default function PosInvoicePage({ onNavigate }: { onNavigate: (r: RouteId
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Left: Search & Line Items */}
-        <div className="space-y-4 lg:col-span-2">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           <div className="space-y-3 rounded-[10px] border border-[#E4E7EC] bg-white p-4">
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -141,14 +141,14 @@ export default function PosInvoicePage({ onNavigate }: { onNavigate: (r: RouteId
           </div>
 
           <div className="overflow-x-auto rounded-[10px] border border-[#E4E7EC] bg-white">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[680px] text-left text-sm">
               <thead className="border-b border-[#E4E7EC] bg-[#F5F7FA] text-[11px] font-semibold uppercase tracking-wider text-[#5F687C]">
                 <tr>
-                  <th className="px-4 py-3">Item / Stock</th>
-                  <th className="px-4 py-3 text-center">Qty</th>
-                  <th className="px-4 py-3 text-right">Fixed Price</th>
-                  <th className="px-4 py-3 text-right">Line Disc (PKR)</th>
-                  <th className="px-4 py-3 text-right">Total (PKR)</th>
+                  <th className="whitespace-nowrap px-4 py-3">Item / Stock</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-center">Qty</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right">Fixed Price</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right">Line Disc (PKR)</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right">Total (PKR)</th>
                   <th className="px-4 py-3" />
                 </tr>
               </thead>

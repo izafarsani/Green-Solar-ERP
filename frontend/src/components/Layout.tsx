@@ -178,43 +178,45 @@ export default function Layout({
       )}
 
       {/* Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E4E7EC] bg-white px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#E4E7EC] bg-white px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               onClick={() => setDrawerOpen(true)}
-              className="rounded-lg border border-[#E4E7EC] p-2 text-[#5F687C] hover:bg-[#EFF1F4] lg:hidden"
+              className="shrink-0 rounded-lg border border-[#E4E7EC] p-2 text-[#5F687C] hover:bg-[#EFF1F4] lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <div className="hidden min-w-0 items-center gap-1.5 text-xs text-[#5F687C] sm:flex">
-              <span className="font-medium text-[#182230]">Green Solar Mall</span>
-              <ChevronRight className="h-3.5 w-3.5 text-[#8E9194]" />
-              <span>{breadcrumb[0]}</span>
-              <ChevronRight className="h-3.5 w-3.5 text-[#8E9194]" />
+            <div className="hidden min-w-0 items-center gap-1.5 whitespace-nowrap text-xs text-[#5F687C] sm:flex">
+              <span className="shrink-0 font-medium text-[#182230]">Green Solar Mall</span>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#8E9194]" />
+              <span className="shrink-0">{breadcrumb[0]}</span>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#8E9194]" />
               <span className="truncate font-semibold text-[#14243A]">{breadcrumb[1]}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <div className="relative hidden md:block">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#8E9194]" />
               <input
+                id="global-search"
+                name="global-search"
                 type="text"
                 placeholder="Search SKU, invoice, customer..."
-                className="w-56 rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] py-1.5 pl-8 pr-3 text-xs text-[#182230] outline-none transition focus:border-[#16A36A] focus:bg-white lg:w-64"
+                className="w-48 rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] py-1.5 pl-8 pr-3 text-xs text-[#182230] outline-none transition focus:border-[#16A36A] focus:bg-white lg:w-64"
               />
             </div>
 
-            <span className="hidden rounded-full bg-[#14243A]/10 px-2.5 py-1 text-[11px] font-semibold text-[#14243A] xl:inline-flex">
+            <span className="hidden whitespace-nowrap rounded-full bg-[#14243A]/10 px-2.5 py-1 text-[11px] font-semibold text-[#14243A] xl:inline-flex">
               Owner · Full Access
             </span>
 
             <button
               onClick={() => handleNav("inventory")}
               title="Low stock alerts"
-              className="relative rounded-lg border border-[#E4E7EC] p-2 text-[#5F687C] hover:bg-[#EFF1F4]"
+              className="relative shrink-0 rounded-lg border border-[#E4E7EC] p-2 text-[#5F687C] hover:bg-[#EFF1F4]"
             >
               <Bell className="h-4 w-4" />
               {lowStockCount > 0 && (
@@ -224,11 +226,11 @@ export default function Layout({
               )}
             </button>
 
-            <div className="flex items-center gap-2.5 border-l border-[#E4E7EC] pl-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#14243A] text-xs font-bold text-white">
+            <div className="flex shrink-0 items-center gap-2.5 border-l border-[#E4E7EC] pl-3">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#14243A] text-xs font-bold text-white">
                 TM
               </div>
-              <div className="hidden text-left sm:block">
+              <div className="hidden whitespace-nowrap text-left sm:block">
                 <p className="text-xs font-semibold leading-tight text-[#182230]">Tariq Mahmood</p>
                 <p className="text-[11px] leading-tight text-[#5F687C]">Asia/Karachi</p>
               </div>

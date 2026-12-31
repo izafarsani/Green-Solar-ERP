@@ -67,12 +67,12 @@ export default function DailySalesPage({ onNavigate }: { onNavigate: (r: RouteId
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-[#E4E7EC] bg-white p-4">
-        <div className="inline-flex rounded-lg bg-[#F5F7FA] p-1">
+        <div className="inline-flex max-w-full overflow-x-auto rounded-lg bg-[#F5F7FA] p-1">
           {["Today", "Yesterday", "Last 7 Days", "This Month"].map((t) => (
             <button
               key={t}
               onClick={() => setDateTab(t)}
-              className={`rounded-md px-3 py-1 text-xs font-semibold ${
+              className={`whitespace-nowrap rounded-md px-3 py-1 text-xs font-semibold ${
                 dateTab === t ? "bg-[#14243A] text-white" : "text-[#5F687C]"
               }`}
             >
@@ -102,7 +102,7 @@ export default function DailySalesPage({ onNavigate }: { onNavigate: (r: RouteId
 
       {/* Table */}
       <div className="overflow-x-auto rounded-[10px] border border-[#E4E7EC] bg-white">
-        <table className="w-full text-left text-sm">
+        <table className="w-full min-w-[820px] text-left text-sm">
           <thead className="border-b border-[#E4E7EC] bg-[#F5F7FA] text-[11px] font-semibold uppercase tracking-wider text-[#5F687C]">
             <tr>
               <th className="px-4 py-3">Invoice #</th>
