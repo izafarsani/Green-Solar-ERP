@@ -1,35 +1,63 @@
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
-import { PRODUCTS, RECENT_RECEIPTS, SUPPLIERS } from "../data/mockData";
+import { CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { useCreatePurchase, useProducts, usePurchases, useSuppliers } from "../api/erpQueries";
 import type { RouteId } from "../types/erp";
 import { formatPKR } from "../utils/format";
 
 export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) {
-  const [lines, setLines] = useState([
-    { productId: "p4", qty: 4 },
-    { productId: "p5", qty: 3 },
-  ]);
-  const [tradeDisc, setTradeDisc] = useState(15000);
-  const [paidNow, setPaidNow] = useState(500000);
-  const [selectedProd, setSelectedProd] = useState(PRODUCTS[0].id);
+  const products = useProducts().data ?? [];
+  const suppliers = useSuppliers().data ?? [];
+  const receipts = usePurchases().data ?? [];
+  const createPurchase = useCreatePurchase();
+
+  const [supplierId, setSupplierId] = useState("");
+  const [biltyNo, setBiltyNo] = useState("");
+  const [selectedProd, setSelectedProd] = useState("");
+  const [lines, setLines] = useState<{ productId: string; qty: number }[]>([]);
+  const [tradeDisc, setTradeDisc] = useState(0);
+  const [paidNow, setPaidNow] = useState(0);
+  const [savedPo, setSavedPo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const activeSupplierId = supplierId || suppliers[0]?.id || "";
+  const activeProductId = selectedProd || products[0]?.id || "";
 
   const subtotal = lines.reduce((sum, l) => {
-    const p = PRODUCTS.find((x) => x.id === l.productId);
+    const p = products.find((x) => x.id === l.productId);
     return sum + (p ? p.purchasePrice * l.qty : 0);
   }, 0);
   const totalUnits = lines.reduce((sum, l) => sum + l.qty, 0);
   const netTotal = Math.max(0, subtotal - tradeDisc);
   const payable = Math.max(0, netTotal - paidNow);
 
+  const handlePost = async () => {
+    if (!activeSupplierId || lines.length === 0) return;
+    setError(null);
+    try {
+      const res = await createPurchase.mutateAsync({
+        supplierId: activeSupplierId,
+        supplierInvoiceNo: biltyNo || undefined,
+        tradeDiscount: tradeDisc,
+        paid: paidNow,
+        items: lines,
+      });
+      setSavedPo(res.data.poNo);
+      setLines([]);
+      setBiltyNo("");
+      setTradeDisc(0);
+      setPaidNow(0);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to post purchase");
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-mono text-2xl font-bold text-[#14243A]">
-            PO-2026-0048 <span className="font-sans text-base font-medium text-[#5F687C]">(Receiving)</span>
-          </h1>
+          <h1 className="text-2xl font-bold text-[#14243A]">Purchases &amp; Stock Receiving</h1>
           <p className="mt-1 text-sm text-[#5F687C]">
-            25 Dec 2026 · Receiving increases stock on hand and updates weighted average cost
+            Receiving increases stock on hand and updates weighted average cost atomically
           </p>
         </div>
         <button
@@ -40,14 +68,32 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
         </button>
       </div>
 
+      {savedPo && (
+        <div className="flex items-center gap-2 rounded-[10px] border border-[#16A36A]/30 bg-[#C0FFD7]/60 px-4 py-3 text-sm font-medium text-[#003921]">
+          <CheckCircle2 className="h-4 w-4" /> Purchase <strong className="font-mono">{savedPo}</strong> posted! Stock &amp; supplier ledger updated.
+        </div>
+      )}
+
+      {error && (
+        <p className="rounded-lg bg-[#FFDAD6] px-4 py-2.5 text-sm font-medium text-[#93000A]">
+          {error}
+        </p>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
           <div className="grid gap-3 rounded-[10px] border border-[#E4E7EC] bg-white p-4 sm:grid-cols-2">
             <label className="block text-xs">
               <span className="mb-1 block font-semibold text-[#5F687C]">Supplier</span>
-              <select className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm font-medium">
-                {SUPPLIERS.map((s) => (
-                  <option key={s.id}>{s.name}</option>
+              <select
+                value={activeSupplierId}
+                onChange={(e) => setSupplierId(e.target.value)}
+                className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm font-medium"
+              >
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
                 ))}
               </select>
             </label>
@@ -56,33 +102,36 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
                 Supplier Invoice / Bilty #
               </span>
               <input
-                defaultValue="SPD-KHI-99214"
+                value={biltyNo}
+                onChange={(e) => setBiltyNo(e.target.value)}
+                placeholder="e.g. SPD-KHI-99214"
                 className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 font-mono text-sm"
               />
             </label>
             <div className="flex gap-2 sm:col-span-2">
               <select
-                value={selectedProd}
+                value={activeProductId}
                 onChange={(e) => setSelectedProd(e.target.value)}
-                className="flex-1 rounded-lg border border-[#E4E7EC] bg-white px-3 py-2 text-sm"
+                className="min-w-0 flex-1 rounded-lg border border-[#E4E7EC] bg-white px-3 py-2 text-sm"
               >
-                {PRODUCTS.map((p) => (
+                {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.sku})
                   </option>
                 ))}
               </select>
               <button
-                onClick={() =>
+                onClick={() => {
+                  if (!activeProductId) return;
                   setLines((prev) =>
-                    prev.some((l) => l.productId === selectedProd)
+                    prev.some((l) => l.productId === activeProductId)
                       ? prev.map((l) =>
-                          l.productId === selectedProd ? { ...l, qty: l.qty + 1 } : l,
+                          l.productId === activeProductId ? { ...l, qty: l.qty + 1 } : l,
                         )
-                      : [...prev, { productId: selectedProd, qty: 1 }],
-                  )
-                }
-                className="inline-flex items-center gap-1 rounded-lg bg-[#14243A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#213148]"
+                      : [...prev, { productId: activeProductId, qty: 1 }],
+                  );
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#14243A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#213148]"
               >
                 <Plus className="h-3.5 w-3.5" /> Add Line
               </button>
@@ -90,28 +139,28 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
           </div>
 
           <div className="overflow-x-auto rounded-[10px] border border-[#E4E7EC] bg-white">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[560px] text-left text-sm">
               <thead className="border-b border-[#E4E7EC] bg-[#F5F7FA] text-[11px] font-semibold uppercase text-[#5F687C]">
                 <tr>
                   <th className="px-4 py-3">Product / Stock</th>
-                  <th className="px-4 py-3">Buy Unit</th>
                   <th className="px-4 py-3 text-right">Qty</th>
-                  <th className="px-4 py-3 text-right">Fixed Cost</th>
+                  <th className="px-4 py-3 text-right">Unit Cost</th>
                   <th className="px-4 py-3 text-right">Line Total</th>
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E4E7EC]">
                 {lines.map((line) => {
-                  const p = PRODUCTS.find((x) => x.id === line.productId);
+                  const p = products.find((x) => x.id === line.productId);
                   if (!p) return null;
                   return (
                     <tr key={line.productId}>
                       <td className="px-4 py-3">
                         <p className="font-semibold text-[#182230]">{p.name}</p>
-                        <p className="text-[11px] text-[#5F687C]">Current stock: {p.stock} {p.unit}</p>
+                        <p className="text-[11px] text-[#5F687C]">
+                          Current stock: {p.stock} {p.unit}
+                        </p>
                       </td>
-                      <td className="px-4 py-3 text-xs text-[#5F687C]">{p.unit}</td>
                       <td className="px-4 py-3 text-right">
                         <input
                           type="number"
@@ -129,10 +178,10 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
                           className="w-16 rounded border border-[#E4E7EC] px-2 py-1 text-right font-mono text-xs tabular"
                         />
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-xs tabular">
+                      <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs tabular">
                         {formatPKR(p.purchasePrice)}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-xs font-bold tabular">
+                      <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs font-bold tabular">
                         {formatPKR(p.purchasePrice * line.qty)}
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -148,14 +197,20 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
                     </tr>
                   );
                 })}
+                {lines.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-sm text-[#5F687C]">
+                      Select a product above and click <strong>Add Line</strong>.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
 
-          {/* Recent Stock Receipts */}
           <div className="overflow-x-auto rounded-[10px] border border-[#E4E7EC] bg-white p-4">
             <h3 className="mb-3 text-sm font-semibold text-[#14243A]">Recent Stock Receipts</h3>
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[460px] text-left text-xs">
               <thead className="border-b border-[#E4E7EC] text-[10px] uppercase text-[#5F687C]">
                 <tr>
                   <th className="py-2">PO #</th>
@@ -165,16 +220,27 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E4E7EC]">
-                {RECENT_RECEIPTS.map((r) => (
-                  <tr key={r.poNo}>
-                    <td className="py-2.5 font-mono font-semibold text-[#14243A]">{r.poNo}</td>
-                    <td className="py-2.5 text-[#5F687C]">{r.supplier}</td>
-                    <td className="py-2.5 text-right font-mono tabular">{formatPKR(r.total)}</td>
-                    <td className="py-2.5 text-right font-mono font-semibold text-[#DC3545] tabular">
+                {receipts.map((r) => (
+                  <tr key={r.id}>
+                    <td className="whitespace-nowrap py-2.5 font-mono font-semibold text-[#14243A]">
+                      {r.poNo}
+                    </td>
+                    <td className="py-2.5 text-[#5F687C]">{r.supplier.name}</td>
+                    <td className="whitespace-nowrap py-2.5 text-right font-mono tabular">
+                      {formatPKR(r.total)}
+                    </td>
+                    <td className="whitespace-nowrap py-2.5 text-right font-mono font-semibold text-[#DC3545] tabular">
                       {r.payable > 0 ? formatPKR(r.payable) : "Paid"}
                     </td>
                   </tr>
                 ))}
+                {receipts.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="py-6 text-center text-[#5F687C]">
+                      No purchase receipts recorded yet.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -223,11 +289,12 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
                 {formatPKR(payable)}
               </span>
             </div>
-            <button className="w-full rounded-full bg-[#16A36A] py-2.5 text-sm font-semibold text-white hover:bg-[#128A59]">
-              Post Purchase &amp; Receive Stock
-            </button>
-            <button className="w-full rounded-full border border-[#E4E7EC] py-2 text-xs font-semibold text-[#182230] hover:bg-[#EFF1F4]">
-              Record Purchase Return
+            <button
+              onClick={handlePost}
+              disabled={lines.length === 0 || !activeSupplierId || createPurchase.isPending}
+              className="w-full rounded-full bg-[#16A36A] py-2.5 text-sm font-semibold text-white hover:bg-[#128A59] disabled:opacity-50"
+            >
+              {createPurchase.isPending ? "Posting..." : "Post Purchase & Receive Stock"}
             </button>
           </div>
         </aside>

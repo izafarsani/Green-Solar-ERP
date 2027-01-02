@@ -1,27 +1,24 @@
 import { useState, type FormEvent } from "react";
-import { useCreateCustomer } from "../api/erpQueries";
-import type { CustomerAccount, RouteId } from "../types/erp";
+import { useCreateCustomer, useCustomers } from "../api/erpQueries";
+import type { RouteId } from "../types/erp";
 import { formatPKR } from "../utils/format";
 
-interface Props {
-  customers: CustomerAccount[];
-  onAddCustomer: (c: CustomerAccount) => void;
-  onNavigate: (r: RouteId) => void;
-}
-
-export default function AddCustomerPage({ customers, onAddCustomer, onNavigate }: Props) {
+export default function AddCustomerPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) {
+  const customers = useCustomers().data ?? [];
   const createCustomer = useCreateCustomer();
+
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [category, setCategory] = useState<CustomerAccount["category"]>("Solar Installer");
+  const [category, setCategory] = useState("Solar Installer");
   const [city, setCity] = useState("Lahore");
   const [openingBal, setOpeningBal] = useState(0);
   const [creditLimit, setCreditLimit] = useState(500000);
   const [terms, setTerms] = useState("15 Days Credit");
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim()) return;
+    setError(null);
     try {
       await createCustomer.mutateAsync({
         name: name.trim(),
@@ -32,32 +29,10 @@ export default function AddCustomerPage({ customers, onAddCustomer, onNavigate }
         creditLimit,
         terms,
       });
-    } catch {
-      // Fallback to local state if API is offline
+      onNavigate("ledgers");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save customer");
     }
-    onAddCustomer({
-      id: `c-${Date.now()}`,
-      name: name.trim(),
-      phone: phone.trim(),
-      category,
-      city,
-      balance: openingBal,
-      creditLimit,
-      terms,
-      entries:
-        openingBal > 0
-          ? [
-              {
-                date: "25 Dec 2026",
-                document: "Opening Balance",
-                debit: openingBal,
-                credit: 0,
-                runningBal: openingBal,
-              },
-            ]
-          : [],
-    });
-    onNavigate("ledgers");
   };
 
   return (
@@ -66,7 +41,7 @@ export default function AddCustomerPage({ customers, onAddCustomer, onNavigate }
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#14243A]">Add New Customer</h1>
           <p className="mt-1 text-sm text-[#5F687C]">
-            Create a customer ledger account for walk-in buyers, solar installers, or EPC contractors.
+            Create a real customer ledger account in PostgreSQL.
           </p>
         </div>
         <button
@@ -82,84 +57,76 @@ export default function AddCustomerPage({ customers, onAddCustomer, onNavigate }
           onSubmit={handleSubmit}
           className="min-w-0 space-y-5 rounded-[10px] border border-[#E4E7EC] bg-white p-6 lg:col-span-2"
         >
-          <div>
-            <h2 className="mb-3 text-sm font-semibold text-[#14243A]">
-              Contact &amp; Business Details
-            </h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Customer / Business Name *">
-                <input
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Hamza Solar Engineering"
-                  className={inputCls}
-                />
-              </Field>
-              <Field label="Phone / WhatsApp *">
-                <input
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+92 300 0000000"
-                  className={inputCls}
-                />
-              </Field>
-              <Field label="Customer Category">
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as CustomerAccount["category"])}
-                  className={inputCls}
-                >
-                  <option>Solar Installer</option>
-                  <option>EPC Contractor</option>
-                  <option>Walk-in Retail</option>
-                  <option>Commercial / Industrial</option>
-                </select>
-              </Field>
-              <Field label="City">
-                <select value={city} onChange={(e) => setCity(e.target.value)} className={inputCls}>
-                  {["Lahore", "Karachi", "Islamabad", "Multan", "Faisalabad", "Rawalpindi", "Gujranwala"].map(
-                    (c) => (
-                      <option key={c}>{c}</option>
-                    ),
-                  )}
-                </select>
-              </Field>
-            </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Customer / Business Name *">
+              <input
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Hamza Solar Engineering"
+                className={inputCls}
+              />
+            </Field>
+            <Field label="Phone / WhatsApp *">
+              <input
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+92 300 0000000"
+                className={inputCls}
+              />
+            </Field>
+            <Field label="Customer Category">
+              <select value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls}>
+                <option>Solar Installer</option>
+                <option>EPC Contractor</option>
+                <option>Walk-in Retail</option>
+                <option>Commercial / Industrial</option>
+              </select>
+            </Field>
+            <Field label="City">
+              <select value={city} onChange={(e) => setCity(e.target.value)} className={inputCls}>
+                {["Lahore", "Karachi", "Islamabad", "Multan", "Faisalabad", "Rawalpindi", "Gujranwala"].map(
+                  (c) => (
+                    <option key={c}>{c}</option>
+                  ),
+                )}
+              </select>
+            </Field>
           </div>
 
-          <div className="border-t border-[#E4E7EC] pt-5">
-            <h2 className="mb-3 text-sm font-semibold text-[#14243A]">
-              Ledger &amp; Credit Terms (PKR)
-            </h2>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Opening Balance (PKR)">
-                <input
-                  type="number"
-                  value={openingBal}
-                  onChange={(e) => setOpeningBal(Number(e.target.value) || 0)}
-                  className={`${inputCls} font-mono tabular`}
-                />
-              </Field>
-              <Field label="Credit Limit (PKR)">
-                <input
-                  type="number"
-                  value={creditLimit}
-                  onChange={(e) => setCreditLimit(Number(e.target.value) || 0)}
-                  className={`${inputCls} font-mono tabular`}
-                />
-              </Field>
-              <Field label="Payment Terms">
-                <select value={terms} onChange={(e) => setTerms(e.target.value)} className={inputCls}>
-                  <option>Cash on Delivery</option>
-                  <option>7 Days Credit</option>
-                  <option>15 Days Credit</option>
-                  <option>30 Days Credit</option>
-                </select>
-              </Field>
-            </div>
+          <div className="grid gap-3 border-t border-[#E4E7EC] pt-5 sm:grid-cols-3">
+            <Field label="Opening Balance (PKR)">
+              <input
+                type="number"
+                value={openingBal}
+                onChange={(e) => setOpeningBal(Number(e.target.value) || 0)}
+                className={`${inputCls} font-mono tabular`}
+              />
+            </Field>
+            <Field label="Credit Limit (PKR)">
+              <input
+                type="number"
+                value={creditLimit}
+                onChange={(e) => setCreditLimit(Number(e.target.value) || 0)}
+                className={`${inputCls} font-mono tabular`}
+              />
+            </Field>
+            <Field label="Payment Terms">
+              <select value={terms} onChange={(e) => setTerms(e.target.value)} className={inputCls}>
+                <option>Cash on Delivery</option>
+                <option>7 Days Credit</option>
+                <option>15 Days Credit</option>
+                <option>30 Days Credit</option>
+              </select>
+            </Field>
           </div>
+
+          {error && (
+            <p className="rounded-lg bg-[#FFDAD6] px-3 py-2 text-xs font-medium text-[#93000A]">
+              {error}
+            </p>
+          )}
 
           <div className="flex flex-wrap justify-end gap-2 border-t border-[#E4E7EC] pt-4">
             <button
@@ -171,9 +138,10 @@ export default function AddCustomerPage({ customers, onAddCustomer, onNavigate }
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#16A36A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#128A59]"
+              disabled={createCustomer.isPending}
+              className="rounded-full bg-[#16A36A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#128A59] disabled:opacity-60"
             >
-              Save Customer
+              {createCustomer.isPending ? "Saving..." : "Save Customer"}
             </button>
           </div>
         </form>
@@ -201,20 +169,12 @@ export default function AddCustomerPage({ customers, onAddCustomer, onNavigate }
           </div>
 
           <div className="rounded-[10px] border border-[#E4E7EC] bg-white p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-xs font-semibold text-[#14243A]">Recent Customers</p>
-              <button
-                onClick={() => onNavigate("ledgers")}
-                className="text-[11px] font-semibold text-[#16A36A] hover:underline"
-              >
-                View All
-              </button>
-            </div>
+            <p className="mb-3 text-xs font-semibold text-[#14243A]">Recent Customers</p>
             <div className="space-y-2">
-              {customers.slice(0, 4).map((c) => (
+              {customers.slice(0, 5).map((c) => (
                 <div key={c.id} className="flex justify-between text-xs">
                   <span className="truncate font-medium text-[#182230]">{c.name}</span>
-                  <span className="font-mono text-[#5F687C] tabular">{c.city}</span>
+                  <span className="font-mono text-[#5F687C]">{c.city}</span>
                 </div>
               ))}
             </div>

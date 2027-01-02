@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Sun } from "lucide-react";
 import { apiRequest, getAuthToken, setAuthToken } from "./api/client";
+import { useProducts } from "./api/erpQueries";
 import Layout from "./components/Layout";
-import { INITIAL_CUSTOMERS, PRODUCTS } from "./data/mockData";
 import AddCustomerPage from "./pages/AddCustomerPage";
 import DailySalesPage from "./pages/DailySalesPage";
 import DashboardPage from "./pages/DashboardPage";
@@ -15,7 +15,7 @@ import PurchasesPage from "./pages/PurchasesPage";
 import QuotationPage from "./pages/QuotationPage";
 import ReportsPage from "./pages/ReportsPage";
 import SettingsPage from "./pages/SettingsPage";
-import type { CustomerAccount, RouteId } from "./types/erp";
+import type { RouteId } from "./types/erp";
 
 const BREADCRUMBS: Record<Exclude<RouteId, "login">, [string, string]> = {
   dashboard: ["Main", "Dashboard"],
@@ -30,17 +30,48 @@ const BREADCRUMBS: Record<Exclude<RouteId, "login">, [string, string]> = {
   "add-customer": ["Accounts", "Add New Customer"],
 };
 
+function AuthenticatedApp({
+  user,
+  onSignOut,
+}: {
+  user: AuthUser;
+  onSignOut: () => void;
+}) {
+  const [route, setRoute] = useState<RouteId>("dashboard");
+  const products = useProducts().data ?? [];
+  const lowStockCount = products.filter((p) => p.stock <= p.minStock).length;
+
+  return (
+    <Layout
+      user={user}
+      activeRoute={route}
+      onNavigate={setRoute}
+      onSignOut={onSignOut}
+      breadcrumb={route === "login" ? ["Main", "Dashboard"] : BREADCRUMBS[route]}
+      lowStockCount={lowStockCount}
+    >
+      {route === "dashboard" && <DashboardPage onNavigate={setRoute} />}
+      {route === "inventory" && <InventoryPage />}
+      {route === "daily-sales" && <DailySalesPage onNavigate={setRoute} />}
+      {route === "pos" && <PosInvoicePage onNavigate={setRoute} />}
+      {route === "quotations" && <QuotationPage onNavigate={setRoute} />}
+      {route === "purchases" && <PurchasesPage onNavigate={setRoute} />}
+      {route === "ledgers" && <LedgersPage onNavigate={setRoute} />}
+      {route === "reports" && <ReportsPage />}
+      {route === "settings" && <SettingsPage />}
+      {route === "add-customer" && <AddCustomerPage onNavigate={setRoute} />}
+    </Layout>
+  );
+}
+
 export default function App() {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [route, setRoute] = useState<RouteId>("dashboard");
-  const [customers, setCustomers] = useState<CustomerAccount[]>(INITIAL_CUSTOMERS);
 
   const handleSignOut = () => {
     setAuthToken(null);
     setUser(null);
-    setRoute("dashboard");
     queryClient.clear();
   };
 
@@ -77,49 +108,16 @@ export default function App() {
     );
   }
 
-  if (!user || route === "login") {
+  if (!user) {
     return (
       <LoginPage
         onLogin={(authenticatedUser) => {
           setUser(authenticatedUser);
-          setRoute("dashboard");
           queryClient.invalidateQueries();
         }}
       />
     );
   }
 
-  const lowStockCount = PRODUCTS.filter((p) => p.stock <= p.minStock).length;
-
-  const handleAddCustomer = (customer: CustomerAccount) => {
-    setCustomers((prev) => [customer, ...prev]);
-  };
-
-  return (
-    <Layout
-      user={user}
-      activeRoute={route}
-      onNavigate={setRoute}
-      onSignOut={handleSignOut}
-      breadcrumb={BREADCRUMBS[route]}
-      lowStockCount={lowStockCount}
-    >
-      {route === "dashboard" && <DashboardPage onNavigate={setRoute} />}
-      {route === "inventory" && <InventoryPage />}
-      {route === "daily-sales" && <DailySalesPage onNavigate={setRoute} />}
-      {route === "pos" && <PosInvoicePage onNavigate={setRoute} />}
-      {route === "quotations" && <QuotationPage onNavigate={setRoute} />}
-      {route === "purchases" && <PurchasesPage onNavigate={setRoute} />}
-      {route === "ledgers" && <LedgersPage customers={customers} onNavigate={setRoute} />}
-      {route === "reports" && <ReportsPage />}
-      {route === "settings" && <SettingsPage />}
-      {route === "add-customer" && (
-        <AddCustomerPage
-          customers={customers}
-          onAddCustomer={handleAddCustomer}
-          onNavigate={setRoute}
-        />
-      )}
-    </Layout>
-  );
+  return <AuthenticatedApp user={user} onSignOut={handleSignOut} />;
 }

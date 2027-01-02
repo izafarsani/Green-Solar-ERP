@@ -1,32 +1,58 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Database, Printer, ShieldCheck, UserPlus } from "lucide-react";
-import { useSettings, useStaff } from "../api/erpQueries";
-import { STAFF } from "../data/mockData";
+import {
+  useInviteStaff,
+  useSettings,
+  useStaff,
+  useUpdateSettings,
+} from "../api/erpQueries";
+import Modal from "../components/Modal";
 
 export default function SettingsPage() {
   const [tab, setTab] = useState<"users" | "print" | "backup">("users");
   const [saved, setSaved] = useState(false);
-  const staffQuery = useStaff();
-  const settingsQuery = useSettings();
+  const [showInvite, setShowInvite] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const staffList = staffQuery.data
-    ? staffQuery.data.map((m) => ({
-        id: m.id,
-        name: m.name,
-        email: m.email,
-        role:
-          m.role === "ADMIN"
-            ? "Admin / Owner"
-            : m.role === "INVENTORY"
-              ? "Inventory Manager"
-              : m.role === "MANAGER"
-                ? "Manager"
-                : "Cashier",
-        status: m.status === "ACTIVE" ? "Active" : "Invited",
-      }))
-    : STAFF;
+  const staff = useStaff().data ?? [];
+  const setting = useSettings().data;
+  const updateSettings = useUpdateSettings();
+  const inviteStaff = useInviteStaff();
 
-  const shopSetting = settingsQuery.data;
+  const handleSaveSettings = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSaved(false);
+    setError(null);
+    const fd = new FormData(e.currentTarget);
+    try {
+      await updateSettings.mutateAsync({
+        shopName: String(fd.get("shopName") || ""),
+        invoicePrefix: String(fd.get("invoicePrefix") || ""),
+        phone: String(fd.get("phone") || ""),
+        receiptFooter: String(fd.get("receiptFooter") || ""),
+      });
+      setSaved(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save settings");
+    }
+  };
+
+  const handleInvite = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError(null);
+    const fd = new FormData(e.currentTarget);
+    try {
+      await inviteStaff.mutateAsync({
+        name: String(fd.get("name") || ""),
+        email: String(fd.get("email") || ""),
+        password: String(fd.get("password") || ""),
+        role: (String(fd.get("role")) as "ADMIN" | "MANAGER" | "CASHIER" | "INVENTORY") || "CASHIER",
+      });
+      setShowInvite(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to add staff user");
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -35,7 +61,7 @@ export default function SettingsPage() {
           Administration, Printing &amp; Backups
         </h1>
         <p className="mt-1 text-sm text-[#5F687C]">
-          Manage users &amp; RBAC roles, A4 &amp; 80mm thermal print layouts, cloud backups, and audit logs
+          Manage RBAC users, shop settings, and print headers
         </p>
       </div>
 
@@ -60,16 +86,28 @@ export default function SettingsPage() {
         })}
       </div>
 
+      {error && (
+        <p className="rounded-lg bg-[#FFDAD6] px-4 py-2 text-xs font-medium text-[#93000A]">
+          {error}
+        </p>
+      )}
+
       {tab === "users" && (
         <div className="grid gap-6 lg:grid-cols-3">
           <section className="min-w-0 overflow-x-auto rounded-[10px] border border-[#E4E7EC] bg-white lg:col-span-2">
             <div className="flex items-center justify-between border-b border-[#E4E7EC] px-5 py-4">
               <h2 className="text-base font-semibold text-[#14243A]">Shop Staff &amp; Roles</h2>
-              <button className="inline-flex items-center gap-1.5 rounded-full bg-[#16A36A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#128A59]">
-                <UserPlus className="h-3.5 w-3.5" /> Invite User
+              <button
+                onClick={() => {
+                  setError(null);
+                  setShowInvite(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#16A36A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#128A59]"
+              >
+                <UserPlus className="h-3.5 w-3.5" /> Add Staff User
               </button>
             </div>
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[420px] text-left text-sm">
               <thead className="border-b border-[#E4E7EC] bg-[#F5F7FA] text-[11px] font-semibold uppercase text-[#5F687C]">
                 <tr>
                   <th className="px-5 py-3">Staff Name</th>
@@ -78,7 +116,7 @@ export default function SettingsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E4E7EC]">
-                {staffList.map((member) => (
+                {staff.map((member) => (
                   <tr key={member.id}>
                     <td className="px-5 py-3">
                       <p className="font-semibold text-[#182230]">{member.name}</p>
@@ -100,39 +138,56 @@ export default function SettingsPage() {
             </table>
           </section>
 
-          <section className="space-y-3 rounded-[10px] border border-[#E4E7EC] bg-white p-5">
+          <form
+            onSubmit={handleSaveSettings}
+            key={setting?.updatedAt ?? "settings"}
+            className="space-y-3 rounded-[10px] border border-[#E4E7EC] bg-white p-5"
+          >
             <h2 className="text-base font-semibold text-[#14243A]">Shop Configuration</h2>
             <label className="block text-xs">
               <span className="mb-1 block font-semibold text-[#5F687C]">Shop Name</span>
               <input
-                defaultValue={shopSetting?.shopName ?? "Green Solar Mall — Lahore"}
-                key={shopSetting?.shopName ?? "default-shop"}
+                name="shopName"
+                defaultValue={setting?.shopName ?? ""}
+                className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="mb-1 block font-semibold text-[#5F687C]">Phone</span>
+              <input
+                name="phone"
+                defaultValue={setting?.phone ?? ""}
                 className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
               />
             </label>
             <label className="block text-xs">
               <span className="mb-1 block font-semibold text-[#5F687C]">Invoice Prefix</span>
               <input
-                defaultValue={shopSetting?.invoicePrefix ?? "INV-2026-"}
-                key={shopSetting?.invoicePrefix ?? "default-prefix"}
+                name="invoicePrefix"
+                defaultValue={setting?.invoicePrefix ?? ""}
                 className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 font-mono text-sm"
               />
             </label>
             <label className="block text-xs">
-              <span className="mb-1 block font-semibold text-[#5F687C]">Tax Rule</span>
+              <span className="mb-1 block font-semibold text-[#5F687C]">Receipt Footer</span>
               <input
-                readOnly
-                value="Disabled (0%)"
-                className="w-full rounded-lg border border-[#E4E7EC] bg-[#EFF1F4] px-3 py-2 text-sm text-[#5F687C]"
+                name="receiptFooter"
+                defaultValue={setting?.receiptFooter ?? ""}
+                className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
               />
             </label>
             <button
-              onClick={() => setSaved(true)}
+              type="submit"
+              disabled={updateSettings.isPending}
               className="w-full rounded-full bg-[#16A36A] py-2 text-sm font-semibold text-white hover:bg-[#128A59]"
             >
-              {saved ? "Settings Saved" : "Save Shop Settings"}
+              {updateSettings.isPending
+                ? "Saving..."
+                : saved
+                  ? "Settings Saved"
+                  : "Save Shop Settings"}
             </button>
-          </section>
+          </form>
         </div>
       )}
 
@@ -140,10 +195,10 @@ export default function SettingsPage() {
         <div className="rounded-[10px] border border-[#E4E7EC] bg-white p-6">
           <h2 className="text-base font-semibold text-[#14243A]">A4 &amp; 80mm Print Header Preview</h2>
           <div className="mt-4 max-w-md rounded-lg border border-dashed border-[#8E9194] bg-[#F5F7FA] p-5 text-center font-mono text-xs">
-            <p className="text-sm font-bold text-[#14243A]">GREEN SOLAR MALL</p>
-            <p className="mt-1 text-[#5F687C]">Main Boulevard, Lahore · +92 300 0000000</p>
+            <p className="text-sm font-bold text-[#14243A]">{setting?.shopName ?? "GREEN SOLAR MALL"}</p>
+            <p className="mt-1 text-[#5F687C]">{setting?.phone ?? ""}</p>
             <p className="mt-2 border-t border-dashed border-[#8E9194] pt-2 text-[#5F687C]">
-              Thank you for choosing clean solar energy!
+              {setting?.receiptFooter ?? ""}
             </p>
           </div>
         </div>
@@ -151,19 +206,75 @@ export default function SettingsPage() {
 
       {tab === "backup" && (
         <div className="rounded-[10px] border border-[#E4E7EC] bg-white p-6">
-          <h2 className="text-base font-semibold text-[#14243A]">Cloud Backups &amp; Snapshots</h2>
+          <h2 className="text-base font-semibold text-[#14243A]">Database Backups</h2>
           <p className="mt-1 text-sm text-[#5F687C]">
-            PostgreSQL automated daily backups (local pgAdmin 4 in dev · Railway DB in production).
+            Use pgAdmin 4 Backup locally, or Railway automated PostgreSQL backups in production.
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button className="rounded-full bg-[#16A36A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#128A59]">
-              Create Backup Now
-            </button>
-            <button className="rounded-full border border-[#E4E7EC] px-4 py-2 text-xs font-semibold hover:bg-[#EFF1F4]">
-              Restore Snapshot
-            </button>
-          </div>
         </div>
+      )}
+
+      {showInvite && (
+        <Modal title="Add Staff User" onClose={() => setShowInvite(false)}>
+          <form onSubmit={handleInvite} className="space-y-3">
+            <label className="block text-xs">
+              <span className="mb-1 block font-semibold text-[#5F687C]">Full Name *</span>
+              <input
+                name="name"
+                required
+                className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="mb-1 block font-semibold text-[#5F687C]">Email *</span>
+              <input
+                name="email"
+                type="email"
+                required
+                className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs">
+                <span className="mb-1 block font-semibold text-[#5F687C]">Password *</span>
+                <input
+                  name="password"
+                  type="password"
+                  minLength={6}
+                  required
+                  className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="block text-xs">
+                <span className="mb-1 block font-semibold text-[#5F687C]">Role *</span>
+                <select
+                  name="role"
+                  className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
+                >
+                  <option value="CASHIER">Cashier</option>
+                  <option value="MANAGER">Manager</option>
+                  <option value="INVENTORY">Inventory Manager</option>
+                  <option value="ADMIN">Admin / Owner</option>
+                </select>
+              </label>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowInvite(false)}
+                className="rounded-full border border-[#E4E7EC] px-4 py-2 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={inviteStaff.isPending}
+                className="rounded-full bg-[#16A36A] px-5 py-2 text-xs font-semibold text-white"
+              >
+                Create User
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   );
