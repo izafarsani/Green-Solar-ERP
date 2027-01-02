@@ -23,6 +23,11 @@ export async function apiRequest<T>(path: string, options?: RequestInit): Promis
     ...options,
   });
 
+  if (response.status === 401 && path !== "/api/auth/login") {
+    setAuthToken(null);
+    window.dispatchEvent(new Event("auth:unauthorized"));
+  }
+
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new Error(body?.message || body?.error || `Request failed (${response.status})`);

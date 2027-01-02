@@ -4,6 +4,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import { env } from "./config/env";
 import { isRedisConfigured } from "./config/redis";
+import { requireAuth } from "./middleware/auth";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import authRouter from "./routes/auth";
 import customersRouter from "./routes/customers";
@@ -51,21 +52,24 @@ app.get("/", (_req, res) => {
   });
 });
 
+// Public routes
 app.use("/api/health", healthRouter);
 app.use("/api/auth", authRouter);
-app.use("/api/dashboard", dashboardRouter);
-app.use("/api/products", productsRouter);
-app.use("/api/customers", customersRouter);
-app.use("/api/suppliers", suppliersRouter);
-app.use("/api/invoices", invoicesRouter);
-app.use("/api/quotations", quotationsRouter);
-app.use("/api/purchases", purchasesRouter);
-app.use("/api/expenses", expensesRouter);
-app.use("/api/settings", settingsRouter);
 
-// Legacy starter CRM routes (kept intact)
-app.use("/api/leads", leadsRouter);
-app.use("/api/surveys", surveysRouter);
+// Protected ERP routes (require valid bearer token)
+app.use("/api/dashboard", requireAuth, dashboardRouter);
+app.use("/api/products", requireAuth, productsRouter);
+app.use("/api/customers", requireAuth, customersRouter);
+app.use("/api/suppliers", requireAuth, suppliersRouter);
+app.use("/api/invoices", requireAuth, invoicesRouter);
+app.use("/api/quotations", requireAuth, quotationsRouter);
+app.use("/api/purchases", requireAuth, purchasesRouter);
+app.use("/api/expenses", requireAuth, expensesRouter);
+app.use("/api/settings", requireAuth, settingsRouter);
+
+// Legacy starter CRM routes (protected)
+app.use("/api/leads", requireAuth, leadsRouter);
+app.use("/api/surveys", requireAuth, surveysRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -18,11 +18,14 @@ import {
   Truck,
   X,
 } from "lucide-react";
+import type { AuthUser } from "../pages/LoginPage";
 import type { RouteId } from "../types/erp";
 
 interface LayoutProps {
+  user: AuthUser;
   activeRoute: RouteId;
   onNavigate: (route: RouteId) => void;
+  onSignOut: () => void;
   breadcrumb: [string, string];
   lowStockCount: number;
   children: ReactNode;
@@ -34,13 +37,31 @@ interface NavGroup {
 }
 
 export default function Layout({
+  user,
   activeRoute,
   onNavigate,
+  onSignOut,
   breadcrumb,
   lowStockCount,
   children,
 }: LayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const initials = user.name
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const roleLabel =
+    user.role === "ADMIN"
+      ? "Admin · Full Access"
+      : user.role === "MANAGER"
+        ? "Manager"
+        : user.role === "INVENTORY"
+          ? "Inventory Manager"
+          : "Cashier";
 
   const navGroups: NavGroup[] = [
     {
@@ -152,7 +173,10 @@ export default function Layout({
       {/* Sign out footer */}
       <div className="border-t border-white/10 p-3">
         <button
-          onClick={() => handleNav("login")}
+          onClick={() => {
+            setDrawerOpen(false);
+            onSignOut();
+          }}
           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[#B7C7E4] transition hover:bg-white/10 hover:text-white"
         >
           <LogOut className="h-4 w-4" />
@@ -210,7 +234,7 @@ export default function Layout({
             </div>
 
             <span className="hidden whitespace-nowrap rounded-full bg-[#14243A]/10 px-2.5 py-1 text-[11px] font-semibold text-[#14243A] xl:inline-flex">
-              Owner · Full Access
+              {roleLabel}
             </span>
 
             <button
@@ -228,10 +252,10 @@ export default function Layout({
 
             <div className="flex shrink-0 items-center gap-2.5 border-l border-[#E4E7EC] pl-3">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#14243A] text-xs font-bold text-white">
-                TM
+                {initials}
               </div>
               <div className="hidden whitespace-nowrap text-left sm:block">
-                <p className="text-xs font-semibold leading-tight text-[#182230]">Tariq Mahmood</p>
+                <p className="text-xs font-semibold leading-tight text-[#182230]">{user.name}</p>
                 <p className="text-[11px] leading-tight text-[#5F687C]">Asia/Karachi</p>
               </div>
             </div>

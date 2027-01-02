@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from "express";
 import { UserRole, UserStatus } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
+import { requireRole } from "../middleware/auth";
 import { hashPassword } from "../utils/auth";
 
 const router = Router();
@@ -34,7 +35,7 @@ router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-router.patch("/", async (req: Request, res: Response, next: NextFunction) => {
+router.patch("/", requireRole("ADMIN", "MANAGER"), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const parsed = settingsSchema.parse(req.body);
     const updated = await prisma.shopSetting.upsert({
@@ -60,7 +61,7 @@ router.get("/staff", async (_req: Request, res: Response, next: NextFunction) =>
   }
 });
 
-router.post("/staff", async (req: Request, res: Response, next: NextFunction) => {
+router.post("/staff", requireRole("ADMIN"), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const parsed = inviteStaffSchema.parse(req.body);
     const user = await prisma.user.create({
