@@ -7,6 +7,10 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ======================================================
+// Legacy CRM Starter Models (preserved for clean migrate)
+// ======================================================
+
 enum LeadStatus {
   NEW
   CONTACTED
@@ -31,44 +35,322 @@ enum PropertyType {
 }
 
 model Lead {
-  id               String        @id @default(cuid())
-  fullName         String
-  email            String?
-  phone            String
-  company          String?
-  city             String?
-  address          String?
-  propertyType     PropertyType  @default(RESIDENTIAL)
-  estimatedKw      Float?
-  monthlyBillUsd   Float?
-  status           LeadStatus    @default(NEW)
-  source           String?
-  notes            String?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  id             String       @id @default(cuid())
+  fullName       String
+  email          String?
+  phone          String
+  company        String?
+  city           String?
+  address        String?
+  propertyType   PropertyType @default(RESIDENTIAL)
+  estimatedKw    Float?
+  monthlyBillUsd Float?
+  status         LeadStatus   @default(NEW)
+  source         String?
+  notes          String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
-  siteSurveys      SiteSurvey[]
+  siteSurveys SiteSurvey[]
 
   @@index([status])
   @@index([createdAt])
 }
 
 model SiteSurvey {
-  id               String        @id @default(cuid())
-  leadId           String
-  lead             Lead          @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  scheduledAt      DateTime
-  surveyorName     String
-  status           SurveyStatus  @default(SCHEDULED)
-  roofType         String?
-  roofAreaSqm      Float?
-  shadingNotes     String?
-  recommendedKw    Float?
-  findings         String?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  id            String       @id @default(cuid())
+  leadId        String
+  lead          Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  scheduledAt   DateTime
+  surveyorName  String
+  status        SurveyStatus @default(SCHEDULED)
+  roofType      String?
+  roofAreaSqm   Float?
+  shadingNotes  String?
+  recommendedKw Float?
+  findings      String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   @@index([leadId])
   @@index([scheduledAt])
   @@index([status])
+}
+
+// ======================================================
+// Green Solar Mall — Core ERP Models (PKR)
+// ======================================================
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  CASHIER
+  INVENTORY
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+}
+
+enum InvoiceStatus {
+  PAID
+  PARTIAL
+  CREDIT
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_RAAST
+  PARTIAL
+  CREDIT
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CONVERTED
+}
+
+enum ExpenseMethod {
+  CASH
+  BANK_TRANSFER
+  RAAST
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         UserRole   @default(CASHIER)
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model ShopSetting {
+  id            String   @id @default("default")
+  shopName      String   @default("Green Solar Mall — Lahore")
+  branch        String   @default("Main Branch")
+  phone         String   @default("+92 300 0000000")
+  invoicePrefix String   @default("INV-2026-")
+  currency      String   @default("PKR")
+  timezone      String   @default("Asia/Karachi")
+  taxEnabled    Boolean  @default(false)
+  taxRate       Float    @default(0)
+  receiptFooter String   @default("Thank you for choosing clean solar energy!")
+  updatedAt     DateTime @updatedAt
+}
+
+model Product {
+  id             String   @id @default(cuid())
+  sku            String   @unique
+  name           String
+  subtitle       String?
+  category       String
+  brand          String
+  unit           String   @default("pcs")
+  conversionNote String?
+  stock          Int      @default(0)
+  minStock       Int      @default(5)
+  purchasePrice  Int
+  salePrice      Int
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  invoiceItems   InvoiceItem[]
+  quotationItems QuotationItem[]
+  purchaseItems  PurchaseItem[]
+
+  @@index([category])
+  @@index([brand])
+}
+
+model Customer {
+  id             String   @id @default(cuid())
+  name           String
+  phone          String
+  category       String   @default("Solar Installer")
+  city           String   @default("Lahore")
+  cnicNtn        String?
+  address        String?
+  openingBalance Int      @default(0)
+  balance        Int      @default(0)
+  creditLimit    Int      @default(500000)
+  terms          String   @default("15 Days Credit")
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  invoices      Invoice[]
+  quotations    Quotation[]
+  ledgerEntries LedgerEntry[]
+
+  @@index([name])
+  @@index([city])
+}
+
+model Supplier {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  city      String   @default("Lahore")
+  address   String?
+  payable   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  purchases     Purchase[]
+  ledgerEntries LedgerEntry[]
+
+  @@index([name])
+}
+
+model Invoice {
+  id              String        @id @default(cuid())
+  invoiceNo       String        @unique
+  customerId      String?
+  customer        Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName    String
+  itemsSummary    String
+  subtotal        Int
+  invoiceDiscount Int           @default(0)
+  tax             Int           @default(0)
+  total           Int
+  paid            Int           @default(0)
+  balance         Int           @default(0)
+  profit          Int           @default(0)
+  method          PaymentMethod @default(CASH)
+  status          InvoiceStatus @default(PAID)
+  notes           String?
+  postedAt        DateTime      @default(now())
+  createdAt       DateTime      @default(now())
+
+  items InvoiceItem[]
+
+  @@index([postedAt])
+  @@index([status])
+  @@index([customerId])
+}
+
+model InvoiceItem {
+  id           String  @id @default(cuid())
+  invoiceId    String
+  invoice      Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product @relation(fields: [productId], references: [id])
+  productName  String
+  sku          String
+  qty          Int
+  unitPrice    Int
+  unitCost     Int
+  lineDiscount Int     @default(0)
+  lineTotal    Int
+  lineProfit   Int
+
+  @@index([invoiceId])
+}
+
+model Quotation {
+  id           String          @id @default(cuid())
+  quoteNo      String          @unique
+  customerId   String?
+  customer     Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName String
+  status       QuotationStatus @default(DRAFT)
+  issuedAt     DateTime        @default(now())
+  validUntil   DateTime
+  subtotal     Int
+  discount     Int             @default(0)
+  total        Int
+  notes        String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  items QuotationItem[]
+
+  @@index([status])
+}
+
+model QuotationItem {
+  id          String    @id @default(cuid())
+  quotationId String
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id])
+  productName String
+  qty         Int
+  unitPrice   Int
+  lineTotal   Int
+
+  @@index([quotationId])
+}
+
+model Purchase {
+  id                String   @id @default(cuid())
+  poNo              String   @unique
+  supplierId        String
+  supplier          Supplier @relation(fields: [supplierId], references: [id])
+  supplierInvoiceNo String?
+  subtotal          Int
+  tradeDiscount     Int      @default(0)
+  total             Int
+  paid              Int      @default(0)
+  payable           Int      @default(0)
+  receivedAt        DateTime @default(now())
+  createdAt         DateTime @default(now())
+
+  items PurchaseItem[]
+
+  @@index([supplierId])
+  @@index([receivedAt])
+}
+
+model PurchaseItem {
+  id          String   @id @default(cuid())
+  purchaseId  String
+  purchase    Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  productName String
+  qty         Int
+  unitCost    Int
+  lineTotal   Int
+
+  @@index([purchaseId])
+}
+
+model LedgerEntry {
+  id         String    @id @default(cuid())
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  supplierId String?
+  supplier   Supplier? @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  date       DateTime  @default(now())
+  document   String
+  debit      Int       @default(0)
+  credit     Int       @default(0)
+  runningBal Int
+  notes      String?
+
+  @@index([customerId, date])
+  @@index([supplierId, date])
+}
+
+model Expense {
+  id          String        @id @default(cuid())
+  date        DateTime      @default(now())
+  category    String
+  description String
+  method      ExpenseMethod @default(CASH)
+  amount      Int
+  createdAt   DateTime      @default(now())
+
+  @@index([date])
+  @@index([category])
 }
