@@ -48,6 +48,7 @@ export default function Layout({
 }: LayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  const safeBreadcrumb: [string, string] = breadcrumb ?? ["Main", "Dashboard"];
   const initials = user.name
     .split(" ")
     .map((p) => p[0])
@@ -217,9 +218,9 @@ export default function Layout({
             <div className="hidden min-w-0 items-center gap-1.5 whitespace-nowrap text-xs text-[#5F687C] sm:flex">
               <span className="shrink-0 font-medium text-[#182230]">Green Solar Mall</span>
               <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#8E9194]" />
-              <span className="shrink-0">{breadcrumb[0]}</span>
+              <span className="shrink-0">{safeBreadcrumb[0]}</span>
               <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#8E9194]" />
-              <span className="truncate font-semibold text-[#14243A]">{breadcrumb[1]}</span>
+              <span className="truncate font-semibold text-[#14243A]">{safeBreadcrumb[1]}</span>
             </div>
           </div>
 

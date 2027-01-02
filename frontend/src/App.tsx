@@ -49,7 +49,11 @@ function AuthenticatedApp({
       activeRoute={route}
       onNavigate={setRoute}
       onSignOut={onSignOut}
-      breadcrumb={route === "login" ? ["Main", "Dashboard"] : BREADCRUMBS[route]}
+      breadcrumb={
+        route === "login"
+          ? ["Main", "Dashboard"]
+          : (BREADCRUMBS[route] ?? ["Main", "Dashboard"])
+      }
       lowStockCount={lowStockCount}
     >
       {route === "dashboard" && <DashboardPage onNavigate={setRoute} />}
