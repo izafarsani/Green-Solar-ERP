@@ -5,6 +5,7 @@ export type RouteId =
   | "pos"
   | "quotations"
   | "purchases"
+  | "contacts"
   | "ledgers"
   | "reports"
   | "settings"

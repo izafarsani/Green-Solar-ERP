@@ -5,6 +5,7 @@ import { apiRequest, getAuthToken, setAuthToken } from "./api/client";
 import { useProducts } from "./api/erpQueries";
 import Layout from "./components/Layout";
 import AddCustomerPage from "./pages/AddCustomerPage";
+import ContactsPage from "./pages/ContactsPage";
 import DailySalesPage from "./pages/DailySalesPage";
 import DashboardPage from "./pages/DashboardPage";
 import InventoryPage from "./pages/InventoryPage";
@@ -24,7 +25,8 @@ const BREADCRUMBS: Record<Exclude<RouteId, "login">, [string, string]> = {
   pos: ["Sales", "Create Invoice"],
   quotations: ["Sales", "Quotations"],
   purchases: ["Purchases", "Stock Receiving"],
-  ledgers: ["Accounts", "Ledgers"],
+  contacts: ["Accounts", "Customers & Suppliers"],
+  ledgers: ["Accounts", "Ledgers & Vouchers"],
   reports: ["Accounts", "Reports & Expenses"],
   settings: ["Administration", "Settings & Backup"],
   "add-customer": ["Accounts", "Add New Customer"],
@@ -56,6 +58,7 @@ function AuthenticatedApp({
       {route === "pos" && <PosInvoicePage onNavigate={setRoute} />}
       {route === "quotations" && <QuotationPage onNavigate={setRoute} />}
       {route === "purchases" && <PurchasesPage onNavigate={setRoute} />}
+      {route === "contacts" && <ContactsPage onNavigate={setRoute} />}
       {route === "ledgers" && <LedgersPage onNavigate={setRoute} />}
       {route === "reports" && <ReportsPage />}
       {route === "settings" && <SettingsPage />}
