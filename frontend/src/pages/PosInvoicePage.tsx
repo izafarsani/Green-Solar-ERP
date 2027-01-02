@@ -301,7 +301,14 @@ export default function PosInvoicePage({ onNavigate }: { onNavigate: (r: RouteId
             </div>
             <select
               value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setCustomerId(nextId);
+                if (!nextId && (method === "PARTIAL" || method === "CREDIT")) {
+                  setMethod("CASH");
+                  setAmountReceived(0);
+                }
+              }}
               className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm font-medium outline-none focus:border-[#16A36A]"
             >
               <option value="">Walk-in Retail</option>
@@ -358,20 +365,44 @@ export default function PosInvoicePage({ onNavigate }: { onNavigate: (r: RouteId
             </div>
 
             <div className="grid grid-cols-2 gap-1.5">
-              {PAYMENT_OPTIONS.map((pm) => (
-                <button
-                  key={pm.value}
-                  onClick={() => setMethod(pm.value)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
-                    method === pm.value
-                      ? "border-[#14243A] bg-[#14243A] text-white"
-                      : "border-[#E4E7EC] bg-[#F5F7FA] text-[#5F687C] hover:bg-[#E4E7EC]"
-                  }`}
-                >
-                  {pm.label}
-                </button>
-              ))}
+              {PAYMENT_OPTIONS.map((pm) => {
+                const requiresCustomer =
+                  !customerId && (pm.value === "PARTIAL" || pm.value === "CREDIT");
+                return (
+                  <button
+                    key={pm.value}
+                    type="button"
+                    disabled={requiresCustomer}
+                    title={
+                      requiresCustomer
+                        ? "Add or select a customer account for partial/credit payment"
+                        : undefined
+                    }
+                    onClick={() => setMethod(pm.value)}
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                      method === pm.value
+                        ? "border-[#14243A] bg-[#14243A] text-white"
+                        : "border-[#E4E7EC] bg-[#F5F7FA] text-[#5F687C] hover:bg-[#E4E7EC]"
+                    }`}
+                  >
+                    {pm.label}
+                  </button>
+                );
+              })}
             </div>
+            {!customerId && (
+              <p className="rounded-lg bg-[#FFEEDB]/70 px-3 py-2 text-[11px] font-medium text-[#402D0C]">
+                Walk-in customers must pay in full.{" "}
+                <button
+                  type="button"
+                  onClick={() => onNavigate("add-customer")}
+                  className="font-bold underline"
+                >
+                  Add customer
+                </button>{" "}
+                first for partial or credit payment.
+              </p>
+            )}
 
             {method === "PARTIAL" && (
               <label className="block">

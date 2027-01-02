@@ -101,6 +101,16 @@ router.post("/", async (req: Request, res: Response, next: NextFunction) => {
       const profit = totalProfit - parsed.invoiceDiscount;
       const paid = Math.min(total, parsed.amountReceived);
       const balance = Math.max(0, total - paid);
+
+      // Walk-in customers must pay in full (partial/credit requires a customer account)
+      if (!parsed.customerId && (balance > 0 || parsed.method === PaymentMethod.PARTIAL || parsed.method === PaymentMethod.CREDIT)) {
+        const err = new Error(
+          "Walk-in customers must pay the full amount. Please add the customer first for partial or credit payments.",
+        ) as Error & { statusCode?: number };
+        err.statusCode = 400;
+        throw err;
+      }
+
       const status: InvoiceStatus =
         balance === 0 ? InvoiceStatus.PAID : paid > 0 ? InvoiceStatus.PARTIAL : InvoiceStatus.CREDIT;
 

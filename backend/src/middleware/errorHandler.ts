@@ -29,9 +29,14 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     }
   }
 
+  const statusCode =
+    err instanceof Error && "statusCode" in err && typeof (err as { statusCode?: unknown }).statusCode === "number"
+      ? (err as { statusCode: number }).statusCode
+      : 500;
+
   console.error("[error]", err);
-  res.status(500).json({
-    error: "Internal Server Error",
+  res.status(statusCode).json({
+    error: statusCode === 400 ? "Bad Request" : "Internal Server Error",
     message: err instanceof Error ? err.message : "Something went wrong",
   });
 }
