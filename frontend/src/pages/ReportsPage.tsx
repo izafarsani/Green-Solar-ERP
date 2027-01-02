@@ -17,19 +17,25 @@ export default function ReportsPage() {
   const deleteExpense = useDeleteExpense();
 
   const [showAdd, setShowAdd] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const totalCollected = (report?.collectionsByMethod ?? []).reduce((s, x) => s + x.amount, 0);
 
   const handleAdd = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setFormError(null);
     const fd = new FormData(e.currentTarget);
-    await createExpense.mutateAsync({
-      category: String(fd.get("category") || "General"),
-      description: String(fd.get("description") || ""),
-      method: (String(fd.get("method")) as "CASH" | "BANK_TRANSFER" | "RAAST") || "CASH",
-      amount: Number(fd.get("amount") || 0),
-    });
-    setShowAdd(false);
+    try {
+      await createExpense.mutateAsync({
+        category: String(fd.get("category") || "General"),
+        description: String(fd.get("description") || ""),
+        method: (String(fd.get("method")) as "CASH" | "BANK_TRANSFER" | "RAAST") || "CASH",
+        amount: Number(fd.get("amount") || 0),
+      });
+      setShowAdd(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Insufficient funds or invalid expense");
+    }
   };
 
   const handleExport = () => {
@@ -59,7 +65,10 @@ export default function ReportsPage() {
             <Download className="h-3.5 w-3.5" /> Export CSV
           </button>
           <button
-            onClick={() => setShowAdd(true)}
+            onClick={() => {
+              setFormError(null);
+              setShowAdd(true);
+            }}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#16A36A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#128A59]"
           >
             <Plus className="h-3.5 w-3.5" /> Record Expense
@@ -227,6 +236,27 @@ export default function ReportsPage() {
                 />
               </label>
             </div>
+            {report?.balances && (
+              <div className="grid grid-cols-2 gap-2 rounded-lg bg-[#F5F7FA] p-2.5 text-xs">
+                <div>
+                  <span className="text-[#5F687C]">Available Cash</span>
+                  <p className={`font-mono font-bold tabular ${report.balances.cash <= 0 ? "text-[#DC3545]" : "text-[#16A36A]"}`}>
+                    {formatPKR(Math.max(0, report.balances.cash))}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[#5F687C]">Available Bank / Raast</span>
+                  <p className={`font-mono font-bold tabular ${report.balances.bankRaast <= 0 ? "text-[#DC3545]" : "text-[#16A36A]"}`}>
+                    {formatPKR(Math.max(0, report.balances.bankRaast))}
+                  </p>
+                </div>
+              </div>
+            )}
+            {formError && (
+              <p className="rounded-lg bg-[#FFDAD6] px-3 py-2 text-xs font-medium text-[#93000A]">
+                {formError}
+              </p>
+            )}
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"

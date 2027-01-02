@@ -3,6 +3,12 @@ import { ExpenseMethod } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
 import { cacheDel } from "../config/redis";
+import {
+  formatChannelLabel,
+  getChannelBalances,
+  insufficientFundsError,
+  normalizeChannel,
+} from "../utils/balances";
 import { DASHBOARD_CACHE_KEY } from "./dashboard";
 
 const router = Router();
@@ -26,7 +32,7 @@ router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
 
 router.get("/report", async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    const [invAgg, expAgg, byMethod] = await Promise.all([
+    const [invAgg, expAgg, byMethod, balances] = await Promise.all([
       prisma.invoice.aggregate({
         _sum: { total: true, profit: true, paid: true },
       }),
@@ -37,6 +43,7 @@ router.get("/report", async (_req: Request, res: Response, next: NextFunction) =
         by: ["method"],
         _sum: { paid: true },
       }),
+      getChannelBalances(prisma),
     ]);
 
     const netSales = invAgg._sum.total ?? 0;
@@ -52,6 +59,7 @@ router.get("/report", async (_req: Request, res: Response, next: NextFunction) =
         grossMargin: netSales > 0 ? Number(((grossProfit / netSales) * 100).toFixed(1)) : 0,
         operatingExpenses,
         netProfit: grossProfit - operatingExpenses,
+        balances,
         collectionsByMethod: byMethod.map((row) => ({
           method: row.method,
           amount: row._sum.paid ?? 0,
@@ -66,6 +74,15 @@ router.get("/report", async (_req: Request, res: Response, next: NextFunction) =
 router.post("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const parsed = createExpenseSchema.parse(req.body);
+
+    const balances = await getChannelBalances(prisma);
+    const channel = normalizeChannel(parsed.method);
+    const available = channel === "CASH" ? balances.cash : balances.bankRaast;
+
+    if (available <= 0 || parsed.amount > available) {
+      throw insufficientFundsError(formatChannelLabel(channel), available, parsed.amount);
+    }
+
     const expense = await prisma.expense.create({
       data: {
         category: parsed.category,

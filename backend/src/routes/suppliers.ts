@@ -2,6 +2,12 @@ import { Router, Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
 import { cacheDel } from "../config/redis";
+import {
+  formatChannelLabel,
+  getChannelBalances,
+  insufficientFundsError,
+  normalizeChannel,
+} from "../utils/balances";
 import { DASHBOARD_CACHE_KEY } from "./dashboard";
 
 const router = Router();
@@ -67,6 +73,15 @@ router.post("/", async (req: Request, res: Response, next: NextFunction) => {
 router.post("/:id/payment", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const parsed = paymentSchema.parse(req.body);
+
+    const balances = await getChannelBalances(prisma);
+    const channel = normalizeChannel(parsed.method);
+    const available = channel === "CASH" ? balances.cash : balances.bankRaast;
+
+    if (available <= 0 || parsed.amount > available) {
+      throw insufficientFundsError(formatChannelLabel(channel), available, parsed.amount);
+    }
+
     const result = await prisma.$transaction(async (tx) => {
       const supplier = await tx.supplier.findUnique({ where: { id: req.params.id } });
       if (!supplier) throw new Error("Supplier not found");

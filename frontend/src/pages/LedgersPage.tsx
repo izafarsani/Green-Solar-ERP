@@ -4,6 +4,7 @@ import {
   useCustomers,
   useRecordCustomerReceipt,
   useRecordSupplierPayment,
+  useReportSummary,
   useSuppliers,
 } from "../api/erpQueries";
 import Modal from "../components/Modal";
@@ -13,6 +14,7 @@ import { formatPKR, formatShortPKR } from "../utils/format";
 export default function LedgersPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) {
   const customers = useCustomers().data ?? [];
   const suppliers = useSuppliers().data ?? [];
+  const balances = useReportSummary().data?.balances;
   const recordReceipt = useRecordCustomerReceipt();
   const recordPayment = useRecordSupplierPayment();
 
@@ -23,6 +25,7 @@ export default function LedgersPage({ onNavigate }: { onNavigate: (r: RouteId) =
   const [amount, setAmount] = useState(0);
   const [method, setMethod] = useState("Bank / Raast");
   const [notes, setNotes] = useState("");
+  const [moneyError, setMoneyError] = useState<string | null>(null);
 
   const activeCustomer = customers.find((c) => c.id === selectedId) ?? customers[0];
   const activeSupplier = suppliers.find((s) => s.id === selectedSupId) ?? suppliers[0];
@@ -33,14 +36,19 @@ export default function LedgersPage({ onNavigate }: { onNavigate: (r: RouteId) =
   const handleMoneySubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (amount <= 0) return;
-    if (tab === "customers" && activeCustomer) {
-      await recordReceipt.mutateAsync({ id: activeCustomer.id, amount, method, notes: notes || undefined });
-    } else if (tab === "suppliers" && activeSupplier) {
-      await recordPayment.mutateAsync({ id: activeSupplier.id, amount, method, notes: notes || undefined });
+    setMoneyError(null);
+    try {
+      if (tab === "customers" && activeCustomer) {
+        await recordReceipt.mutateAsync({ id: activeCustomer.id, amount, method, notes: notes || undefined });
+      } else if (tab === "suppliers" && activeSupplier) {
+        await recordPayment.mutateAsync({ id: activeSupplier.id, amount, method, notes: notes || undefined });
+      }
+      setShowMoneyModal(false);
+      setAmount(0);
+      setNotes("");
+    } catch (err) {
+      setMoneyError(err instanceof Error ? err.message : "Payment blocked: insufficient funds");
     }
-    setShowMoneyModal(false);
-    setAmount(0);
-    setNotes("");
   };
 
   return (
@@ -73,7 +81,10 @@ export default function LedgersPage({ onNavigate }: { onNavigate: (r: RouteId) =
             <Printer className="h-3.5 w-3.5" /> Print Statement
           </button>
           <button
-            onClick={() => setShowMoneyModal(true)}
+            onClick={() => {
+              setMoneyError(null);
+              setShowMoneyModal(true);
+            }}
             disabled={tab === "customers" ? !activeCustomer : !activeSupplier}
             className="inline-flex items-center gap-1.5 rounded-full border border-[#14243A] bg-white px-4 py-2 text-xs font-semibold text-[#14243A] hover:bg-[#14243A] hover:text-white disabled:opacity-50"
           >
@@ -259,6 +270,27 @@ export default function LedgersPage({ onNavigate }: { onNavigate: (r: RouteId) =
                 className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
               />
             </label>
+            {tab === "suppliers" && balances && (
+              <div className="grid grid-cols-2 gap-2 rounded-lg bg-[#F5F7FA] p-2.5 text-xs">
+                <div>
+                  <span className="text-[#5F687C]">Available Cash</span>
+                  <p className={`font-mono font-bold tabular ${balances.cash <= 0 ? "text-[#DC3545]" : "text-[#16A36A]"}`}>
+                    {formatPKR(Math.max(0, balances.cash))}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[#5F687C]">Available Bank / Raast</span>
+                  <p className={`font-mono font-bold tabular ${balances.bankRaast <= 0 ? "text-[#DC3545]" : "text-[#16A36A]"}`}>
+                    {formatPKR(Math.max(0, balances.bankRaast))}
+                  </p>
+                </div>
+              </div>
+            )}
+            {moneyError && (
+              <p className="rounded-lg bg-[#FFDAD6] px-3 py-2 text-xs font-medium text-[#93000A]">
+                {moneyError}
+              </p>
+            )}
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"

@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
 import { cacheDel } from "../config/redis";
+import { getChannelBalances, insufficientFundsError } from "../utils/balances";
 import { formatDocNumber } from "../utils/docNumbers";
 import { DASHBOARD_CACHE_KEY } from "./dashboard";
 
@@ -41,6 +42,13 @@ router.get("/", async (_req: Request, res: Response, next: NextFunction) => {
 router.post("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const parsed = createPurchaseSchema.parse(req.body);
+
+    if (parsed.paid > 0) {
+      const balances = await getChannelBalances(prisma);
+      if (balances.totalAvailable <= 0 || parsed.paid > balances.totalAvailable) {
+        throw insufficientFundsError("available channels", balances.totalAvailable, parsed.paid);
+      }
+    }
 
     const purchase = await prisma.$transaction(async (tx) => {
       const supplier = await tx.supplier.findUnique({ where: { id: parsed.supplierId } });

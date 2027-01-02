@@ -117,6 +117,11 @@ export interface ApiReportSummary {
   grossMargin: number;
   operatingExpenses: number;
   netProfit: number;
+  balances?: {
+    cash: number;
+    bankRaast: number;
+    totalAvailable: number;
+  };
   collectionsByMethod: { method: string; amount: number }[];
 }
 
