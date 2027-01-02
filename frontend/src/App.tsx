@@ -8,6 +8,7 @@ import AddCustomerPage from "./pages/AddCustomerPage";
 import ContactsPage from "./pages/ContactsPage";
 import DailySalesPage from "./pages/DailySalesPage";
 import DashboardPage from "./pages/DashboardPage";
+import ExpensesPage from "./pages/ExpensesPage";
 import InventoryPage from "./pages/InventoryPage";
 import LedgersPage from "./pages/LedgersPage";
 import LoginPage, { type AuthUser } from "./pages/LoginPage";
@@ -27,7 +28,8 @@ const BREADCRUMBS: Record<Exclude<RouteId, "login">, [string, string]> = {
   purchases: ["Purchases", "Stock Receiving"],
   contacts: ["Accounts", "Customers & Suppliers"],
   ledgers: ["Accounts", "Ledgers & Vouchers"],
-  reports: ["Accounts", "Reports & Expenses"],
+  expenses: ["Accounts", "Expenses"],
+  reports: ["Accounts", "Reports"],
   settings: ["Administration", "Settings & Backup"],
   "add-customer": ["Accounts", "Add New Customer"],
 };
@@ -64,7 +66,8 @@ function AuthenticatedApp({
       {route === "purchases" && <PurchasesPage onNavigate={setRoute} />}
       {route === "contacts" && <ContactsPage onNavigate={setRoute} />}
       {route === "ledgers" && <LedgersPage onNavigate={setRoute} />}
-      {route === "reports" && <ReportsPage />}
+      {route === "expenses" && <ExpensesPage />}
+      {route === "reports" && <ReportsPage onNavigate={setRoute} />}
       {route === "settings" && <SettingsPage />}
       {route === "add-customer" && <AddCustomerPage onNavigate={setRoute} />}
     </Layout>

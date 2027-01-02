@@ -1,48 +1,29 @@
-import { useState, type FormEvent } from "react";
-import { Download, Plus, Trash2 } from "lucide-react";
-import {
-  useCreateExpense,
-  useDeleteExpense,
-  useExpenses,
-  useReportSummary,
-} from "../api/erpQueries";
-import Modal from "../components/Modal";
+import { ArrowUpRight, Download, Printer } from "lucide-react";
+import { useReportSummary } from "../api/erpQueries";
+import type { RouteId } from "../types/erp";
 import { downloadCsv } from "../utils/exportCsv";
 import { formatPKR } from "../utils/format";
 
-export default function ReportsPage() {
-  const expenses = useExpenses().data ?? [];
+export default function ReportsPage({ onNavigate }: { onNavigate: (r: RouteId) => void }) {
   const report = useReportSummary().data;
-  const createExpense = useCreateExpense();
-  const deleteExpense = useDeleteExpense();
-
-  const [showAdd, setShowAdd] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const balances = report?.balances;
 
   const totalCollected = (report?.collectionsByMethod ?? []).reduce((s, x) => s + x.amount, 0);
 
-  const handleAdd = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setFormError(null);
-    const fd = new FormData(e.currentTarget);
-    try {
-      await createExpense.mutateAsync({
-        category: String(fd.get("category") || "General"),
-        description: String(fd.get("description") || ""),
-        method: (String(fd.get("method")) as "CASH" | "BANK_TRANSFER" | "RAAST") || "CASH",
-        amount: Number(fd.get("amount") || 0),
-      });
-      setShowAdd(false);
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Insufficient funds or invalid expense");
-    }
-  };
-
   const handleExport = () => {
+    if (!report) return;
     downloadCsv(
-      "green-solar-expenses.csv",
-      ["Date", "Category", "Description", "Method", "Amount"],
-      expenses.map((e) => [new Date(e.date).toISOString(), e.category, e.description, e.method, e.amount]),
+      "green-solar-pnl-report.csv",
+      ["Metric", "Amount (PKR)"],
+      [
+        ["Net Sales", report.netSales],
+        ["Cost of Goods Sold (COGS)", report.cogs],
+        ["Gross Profit", report.grossProfit],
+        ["Operating Expenses", report.operatingExpenses],
+        ["Net Profit", report.netProfit],
+        ["Available Cash", balances?.cash ?? 0],
+        ["Available Bank / Raast", balances?.bankRaast ?? 0],
+      ],
     );
   };
 
@@ -50,35 +31,63 @@ export default function ReportsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#14243A]">
-            Financial Reports &amp; Expenses
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[#14243A]">Financial Reports</h1>
           <p className="mt-1 text-sm text-[#5F687C]">
-            Live P&amp;L and operating expenses from PostgreSQL
+            Live Profit &amp; Loss, channel balances, and collections breakdown
           </p>
         </div>
         <div className="flex gap-2">
           <button
-            onClick={handleExport}
+            onClick={() => window.print()}
             className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E7EC] bg-white px-4 py-2 text-xs font-semibold hover:bg-[#EFF1F4]"
+          >
+            <Printer className="h-3.5 w-3.5" /> Print Report
+          </button>
+          <button
+            onClick={handleExport}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#16A36A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#128A59]"
           >
             <Download className="h-3.5 w-3.5" /> Export CSV
           </button>
-          <button
-            onClick={() => {
-              setFormError(null);
-              setShowAdd(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#16A36A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#128A59]"
-          >
-            <Plus className="h-3.5 w-3.5" /> Record Expense
-          </button>
+        </div>
+      </div>
+
+      {/* Live Channel Balances */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-[10px] border border-[#14243A] bg-[#14243A] p-5 text-white">
+          <p className="text-xs font-medium text-[#B7C7E4]">Total Available Funds</p>
+          <p className="mt-2 whitespace-nowrap font-mono text-2xl font-bold tabular text-[#C0FFD7]">
+            {formatPKR(Math.max(0, balances?.totalAvailable ?? 0))}
+          </p>
+          <p className="mt-1 text-[11px] text-[#B7C7E4]">Combined Cash + Bank / Raast</p>
+        </div>
+        <div className="rounded-[10px] border border-[#E4E7EC] bg-white p-5">
+          <p className="text-xs font-medium text-[#5F687C]">Available Cash</p>
+          <p className="mt-2 whitespace-nowrap font-mono text-2xl font-bold tabular text-[#14243A]">
+            {formatPKR(Math.max(0, balances?.cash ?? 0))}
+          </p>
+          <p className="mt-1 text-[11px] text-[#5F687C]">Counter cash drawer</p>
+        </div>
+        <div className="rounded-[10px] border border-[#E4E7EC] bg-white p-5">
+          <p className="text-xs font-medium text-[#5F687C]">Available Bank / Raast</p>
+          <p className="mt-2 whitespace-nowrap font-mono text-2xl font-bold tabular text-[#14243A]">
+            {formatPKR(Math.max(0, balances?.bankRaast ?? 0))}
+          </p>
+          <p className="mt-1 text-[11px] text-[#5F687C]">Digital &amp; bank accounts</p>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-[10px] border border-[#E4E7EC] bg-white p-5">
-          <h2 className="mb-4 text-base font-semibold text-[#14243A]">Profit &amp; Loss Summary</h2>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-[#14243A]">Profit &amp; Loss Summary</h2>
+            <button
+              onClick={() => onNavigate("expenses")}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#16A36A] hover:underline"
+            >
+              Manage Expenses <ArrowUpRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
           <div className="space-y-3 text-sm">
             <Row label="Net Sales (Posted)" value={formatPKR(report?.netSales ?? 0)} bold />
             <Row label="− Cost of Goods Sold (COGS)" value={formatPKR(report?.cogs ?? 0)} muted />
@@ -120,7 +129,10 @@ export default function ReportsPage() {
                     </span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EFF1F4]">
-                    <div style={{ width: `${pct}%` }} className="h-full rounded-full bg-[#16A36A]" />
+                    <div
+                      style={{ width: `${pct}%` }}
+                      className="h-full rounded-full bg-[#16A36A]"
+                    />
                   </div>
                 </div>
               );
@@ -131,151 +143,6 @@ export default function ReportsPage() {
           </div>
         </section>
       </div>
-
-      <section className="overflow-x-auto rounded-[10px] border border-[#E4E7EC] bg-white">
-        <div className="border-b border-[#E4E7EC] px-5 py-4">
-          <h2 className="text-base font-semibold text-[#14243A]">Operating Expenses</h2>
-        </div>
-        <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="border-b border-[#E4E7EC] bg-[#F5F7FA] text-[11px] font-semibold uppercase text-[#5F687C]">
-            <tr>
-              <th className="px-5 py-3">Date</th>
-              <th className="px-5 py-3">Category</th>
-              <th className="px-5 py-3">Description</th>
-              <th className="px-5 py-3">Method</th>
-              <th className="px-5 py-3 text-right">Amount</th>
-              <th className="px-5 py-3" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#E4E7EC]">
-            {expenses.map((e) => (
-              <tr key={e.id} className="hover:bg-[#F5F7FA]/70">
-                <td className="whitespace-nowrap px-5 py-3 text-xs text-[#5F687C]">
-                  {new Date(e.date).toLocaleDateString("en-GB", {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </td>
-                <td className="whitespace-nowrap px-5 py-3 text-xs font-semibold text-[#14243A]">
-                  {e.category}
-                </td>
-                <td className="px-5 py-3 text-sm text-[#182230]">{e.description}</td>
-                <td className="whitespace-nowrap px-5 py-3 text-xs text-[#5F687C]">
-                  {e.method.replace(/_/g, " ")}
-                </td>
-                <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-xs font-bold text-[#DC3545] tabular">
-                  {formatPKR(e.amount)}
-                </td>
-                <td className="px-5 py-3 text-right">
-                  <button
-                    onClick={() => deleteExpense.mutate(e.id)}
-                    className="rounded p-1.5 text-[#8E9194] hover:bg-[#FFDAD6] hover:text-[#DC3545]"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {expenses.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-5 py-8 text-center text-sm text-[#5F687C]">
-                  No expenses recorded yet.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </section>
-
-      {showAdd && (
-        <Modal title="Record Operating Expense" onClose={() => setShowAdd(false)}>
-          <form onSubmit={handleAdd} className="space-y-3">
-            <label className="block text-xs">
-              <span className="mb-1 block font-semibold text-[#5F687C]">Category *</span>
-              <select
-                name="category"
-                className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
-              >
-                <option>Shop Rent</option>
-                <option>Salaries</option>
-                <option>Transport / Bilty</option>
-                <option>Utilities</option>
-                <option>Hospitality</option>
-                <option>Other</option>
-              </select>
-            </label>
-            <label className="block text-xs">
-              <span className="mb-1 block font-semibold text-[#5F687C]">Description *</span>
-              <input
-                name="description"
-                required
-                className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block text-xs">
-                <span className="mb-1 block font-semibold text-[#5F687C]">Method</span>
-                <select
-                  name="method"
-                  className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
-                >
-                  <option value="CASH">Cash</option>
-                  <option value="BANK_TRANSFER">Bank Transfer</option>
-                  <option value="RAAST">Raast</option>
-                </select>
-              </label>
-              <label className="block text-xs">
-                <span className="mb-1 block font-semibold text-[#5F687C]">Amount (PKR) *</span>
-                <input
-                  name="amount"
-                  type="number"
-                  min={1}
-                  required
-                  className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 font-mono text-sm"
-                />
-              </label>
-            </div>
-            {report?.balances && (
-              <div className="grid grid-cols-2 gap-2 rounded-lg bg-[#F5F7FA] p-2.5 text-xs">
-                <div>
-                  <span className="text-[#5F687C]">Available Cash</span>
-                  <p className={`font-mono font-bold tabular ${report.balances.cash <= 0 ? "text-[#DC3545]" : "text-[#16A36A]"}`}>
-                    {formatPKR(Math.max(0, report.balances.cash))}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-[#5F687C]">Available Bank / Raast</span>
-                  <p className={`font-mono font-bold tabular ${report.balances.bankRaast <= 0 ? "text-[#DC3545]" : "text-[#16A36A]"}`}>
-                    {formatPKR(Math.max(0, report.balances.bankRaast))}
-                  </p>
-                </div>
-              </div>
-            )}
-            {formError && (
-              <p className="rounded-lg bg-[#FFDAD6] px-3 py-2 text-xs font-medium text-[#93000A]">
-                {formError}
-              </p>
-            )}
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowAdd(false)}
-                className="rounded-full border border-[#E4E7EC] px-4 py-2 text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={createExpense.isPending}
-                className="rounded-full bg-[#16A36A] px-5 py-2 text-xs font-semibold text-white"
-              >
-                Save Expense
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
     </div>
   );
 }

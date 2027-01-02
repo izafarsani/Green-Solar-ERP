@@ -17,6 +17,7 @@ import {
   Sun,
   Truck,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import type { AuthUser } from "../pages/LoginPage";
@@ -96,7 +97,8 @@ export default function Layout({
         { id: "purchases", label: "Purchases", icon: Truck },
         { id: "contacts", label: "Customers & Suppliers", icon: Users },
         { id: "ledgers", label: "Ledgers & Vouchers", icon: BookOpen },
-        { id: "reports", label: "Reports & Expenses", icon: BarChart3 },
+        { id: "expenses", label: "Expenses", icon: Wallet },
+        { id: "reports", label: "Reports", icon: BarChart3 },
       ],
     },
     {

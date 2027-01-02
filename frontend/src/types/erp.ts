@@ -8,6 +8,7 @@ export type RouteId =
   | "contacts"
   | "ledgers"
   | "reports"
+  | "expenses"
   | "settings"
   | "add-customer"
   | "login";
