@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Download, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { useProducts } from "../api/erpQueries";
 import { PRODUCTS } from "../data/mockData";
 import { formatPKR } from "../utils/format";
 
@@ -16,13 +17,16 @@ export default function InventoryPage() {
   const [category, setCategory] = useState<string>("All");
   const [brand, setBrand] = useState<string>("All");
   const [search, setSearch] = useState("");
+  const productsQuery = useProducts({ category, brand, search });
+  const sourceProducts = productsQuery.data ?? PRODUCTS;
 
   const brands = useMemo(
-    () => ["All", ...Array.from(new Set(PRODUCTS.map((p) => p.brand)))],
-    [],
+    () => ["All", ...Array.from(new Set(sourceProducts.map((p) => p.brand)))],
+    [sourceProducts],
   );
 
   const filtered = useMemo(() => {
+    if (productsQuery.data) return productsQuery.data;
     return PRODUCTS.filter((p) => {
       if (category !== "All" && p.category !== category) return false;
       if (brand !== "All" && p.brand !== brand) return false;
@@ -34,11 +38,11 @@ export default function InventoryPage() {
       }
       return true;
     });
-  }, [category, brand, search]);
+  }, [productsQuery.data, category, brand, search]);
 
-  const totalValue = PRODUCTS.reduce((sum, p) => sum + p.stock * p.purchasePrice, 0);
-  const lowCount = PRODUCTS.filter((p) => p.stock > 0 && p.stock <= p.minStock).length;
-  const outCount = PRODUCTS.filter((p) => p.stock === 0).length;
+  const totalValue = sourceProducts.reduce((sum, p) => sum + p.stock * p.purchasePrice, 0);
+  const lowCount = sourceProducts.filter((p) => p.stock > 0 && p.stock <= p.minStock).length;
+  const outCount = sourceProducts.filter((p) => p.stock === 0).length;
 
   return (
     <div className="space-y-6">
@@ -64,7 +68,7 @@ export default function InventoryPage() {
 
       {/* KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Total Products" value={String(PRODUCTS.length)} sub="Active solar SKUs" />
+        <Kpi label="Total Products" value={String(sourceProducts.length)} sub="Active solar SKUs" />
         <Kpi
           label="Total Stock Value (Cost)"
           value={formatPKR(totalValue)}

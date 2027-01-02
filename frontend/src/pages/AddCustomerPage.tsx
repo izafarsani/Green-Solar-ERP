@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useCreateCustomer } from "../api/erpQueries";
 import type { CustomerAccount, RouteId } from "../types/erp";
 import { formatPKR } from "../utils/format";
 
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function AddCustomerPage({ customers, onAddCustomer, onNavigate }: Props) {
+  const createCustomer = useCreateCustomer();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [category, setCategory] = useState<CustomerAccount["category"]>("Solar Installer");
@@ -17,9 +19,22 @@ export default function AddCustomerPage({ customers, onAddCustomer, onNavigate }
   const [creditLimit, setCreditLimit] = useState(500000);
   const [terms, setTerms] = useState("15 Days Credit");
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) return;
+    try {
+      await createCustomer.mutateAsync({
+        name: name.trim(),
+        phone: phone.trim(),
+        category,
+        city,
+        openingBalance: openingBal,
+        creditLimit,
+        terms,
+      });
+    } catch {
+      // Fallback to local state if API is offline
+    }
     onAddCustomer({
       id: `c-${Date.now()}`,
       name: name.trim(),

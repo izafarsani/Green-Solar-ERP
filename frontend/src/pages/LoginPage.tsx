@@ -1,12 +1,25 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeOff, Sun } from "lucide-react";
+import { setAuthToken } from "../api/client";
+import { useLogin } from "../api/erpQueries";
 
 export default function LoginPage({ onLogin }: { onLogin: () => void }) {
   const [showPwd, setShowPwd] = useState(false);
+  const [email, setEmail] = useState("tariq@greensolar.pk");
+  const [password, setPassword] = useState("demo12345");
+  const [error, setError] = useState<string | null>(null);
+  const loginMutation = useLogin();
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    onLogin();
+    setError(null);
+    try {
+      const res = await loginMutation.mutateAsync({ email, password });
+      setAuthToken(res.token);
+      onLogin();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed");
+    }
   };
 
   return (
@@ -65,7 +78,8 @@ export default function LoginPage({ onLogin }: { onLogin: () => void }) {
           <label className="block text-xs">
             <span className="mb-1 block font-semibold text-[#5F687C]">Email or Username</span>
             <input
-              defaultValue="tariq@greensolar.pk"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2.5 text-sm outline-none focus:border-[#16A36A] focus:bg-white"
             />
           </label>
@@ -80,7 +94,8 @@ export default function LoginPage({ onLogin }: { onLogin: () => void }) {
             <div className="relative">
               <input
                 type={showPwd ? "text" : "password"}
-                defaultValue="demo12345"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2.5 pr-10 text-sm outline-none focus:border-[#16A36A] focus:bg-white"
               />
               <button
@@ -98,11 +113,19 @@ export default function LoginPage({ onLogin }: { onLogin: () => void }) {
             Remember me on this counter
           </label>
 
+          {error && (
+            <p className="rounded-lg bg-[#FFDAD6] px-3 py-2 text-xs font-medium text-[#93000A]">
+              {error}
+            </p>
+          )}
+
           <button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#16A36A] py-2.5 text-sm font-semibold text-white transition hover:bg-[#128A59]"
+            disabled={loginMutation.isPending}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#16A36A] py-2.5 text-sm font-semibold text-white transition hover:bg-[#128A59] disabled:opacity-60"
           >
-            Sign In to Workspace <ArrowRight className="h-4 w-4" />
+            {loginMutation.isPending ? "Signing In..." : "Sign In to Workspace"}{" "}
+            <ArrowRight className="h-4 w-4" />
           </button>
 
           <button

@@ -7,6 +7,7 @@ import {
   PackagePlus,
   TrendingUp,
 } from "lucide-react";
+import { useDashboard } from "../api/erpQueries";
 import { PRODUCTS, RECENT_INVOICES, TREND_7_DAYS } from "../data/mockData";
 import type { RouteId } from "../types/erp";
 import { formatPKR } from "../utils/format";
@@ -20,8 +21,33 @@ const DATE_RANGES = ["Today", "Last 7 Days", "This Month", "Prev Month"] as cons
 export default function DashboardPage({ onNavigate }: Props) {
   const [range, setRange] = useState<(typeof DATE_RANGES)[number]>("This Month");
   const [viewRole, setViewRole] = useState("Owner");
-  const lowStock = PRODUCTS.filter((p) => p.stock <= p.minStock);
-  const maxTrend = Math.max(...TREND_7_DAYS.map((d) => d.sales));
+  const dashboardQuery = useDashboard();
+  const d = dashboardQuery.data?.data;
+
+  const lowStock = d
+    ? d.lowStockItems.map((p) => ({
+        id: p.id,
+        name: p.name,
+        stock: p.stock,
+        minStock: p.minStock,
+        unit: p.unit,
+      }))
+    : PRODUCTS.filter((p) => p.stock <= p.minStock);
+
+  const recentInvoices = d
+    ? d.recentInvoices.map((inv) => ({
+        id: inv.id,
+        invoiceNo: inv.invoiceNo,
+        customer: inv.customerName,
+        itemsSummary: inv.itemsSummary,
+        total: inv.total,
+        paid: inv.paid,
+        balance: inv.balance,
+        status: inv.status === "PAID" ? "Paid" : inv.status === "PARTIAL" ? "Partial" : "Credit",
+      }))
+    : RECENT_INVOICES;
+
+  const maxTrend = Math.max(...TREND_7_DAYS.map((x) => x.sales));
 
   return (
     <div className="space-y-6">
@@ -85,9 +111,13 @@ export default function DashboardPage({ onNavigate }: Props) {
             </span>
           </div>
           <p className="mt-3 whitespace-nowrap font-mono text-2xl font-bold tracking-tight tabular xl:text-3xl">
-            PKR 642,000
+            {d ? formatPKR(d.todaySales) : "PKR 642,000"}
           </p>
-          <p className="mt-1.5 text-xs text-[#B7C7E4]">vs yesterday · 5 posted invoices today</p>
+          <p className="mt-1.5 text-xs text-[#B7C7E4]">
+            {d
+              ? `${d.todayInvoiceCount} posted invoices today${dashboardQuery.data?.cached ? " · Redis" : " · Live DB"}`
+              : "vs yesterday · 5 posted invoices today"}
+          </p>
         </div>
 
         <div className="rounded-[10px] border border-[#E4E7EC] bg-white p-5">
@@ -95,9 +125,11 @@ export default function DashboardPage({ onNavigate }: Props) {
             Month-to-Date Sales
           </span>
           <p className="mt-3 whitespace-nowrap font-mono text-2xl font-bold text-[#14243A] tabular">
-            PKR 8,450,000
+            {d ? formatPKR(d.mtdSales) : "PKR 8,450,000"}
           </p>
-          <p className="mt-1.5 text-xs text-[#5F687C]">38 posted invoices · December 2026</p>
+          <p className="mt-1.5 text-xs text-[#5F687C]">
+            {d ? `${d.mtdInvoiceCount} posted invoices` : "38 posted invoices · December 2026"}
+          </p>
         </div>
 
         <div className="rounded-[10px] border border-[#E4E7EC] bg-white p-5">
@@ -105,7 +137,7 @@ export default function DashboardPage({ onNavigate }: Props) {
             Stock Value (On Hand)
           </span>
           <p className="mt-3 whitespace-nowrap font-mono text-2xl font-bold text-[#14243A] tabular">
-            PKR 14,680,000
+            {d ? formatPKR(d.stockValue) : "PKR 14,680,000"}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold">
             <button
@@ -128,27 +160,27 @@ export default function DashboardPage({ onNavigate }: Props) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           label="Collected Payments"
-          value="PKR 7,120,000"
-          note="84.3% collection rate"
+          value={d ? formatPKR(d.mtdCollected) : "PKR 7,120,000"}
+          note={d ? `${d.collectionRate}% collection rate` : "84.3% collection rate"}
           linkText="Breakdown"
           onClick={() => onNavigate("reports")}
         />
         <MetricCard
           label="Customer Receivables"
-          value="PKR 1,330,000"
-          note="9 open accounts"
+          value={d ? formatPKR(d.receivables) : "PKR 1,330,000"}
+          note={d ? `${d.openAccountsCount} open accounts` : "9 open accounts"}
           linkText="View Aging"
           onClick={() => onNavigate("ledgers")}
         />
         <MetricCard
           label="Gross Profit (MTD)"
-          value="PKR 1,284,500"
-          note="15.2% margin · Net Sales − COGS"
+          value={d ? formatPKR(d.grossProfit) : "PKR 1,284,500"}
+          note={d ? `${d.grossMargin}% margin · Net Sales − COGS` : "15.2% margin · Net Sales − COGS"}
         />
         <MetricCard
           label="Net Profit (MTD)"
-          value="PKR 912,000"
-          note="After PKR 372,500 expenses"
+          value={d ? formatPKR(d.netProfit) : "PKR 912,000"}
+          note={d ? `After ${formatPKR(d.mtdExpenses)} expenses` : "After PKR 372,500 expenses"}
           linkText="P&L"
           onClick={() => onNavigate("reports")}
         />
@@ -229,8 +261,12 @@ export default function DashboardPage({ onNavigate }: Props) {
 
           <div className="mt-4 rounded-lg border border-[#E4E7EC] bg-[#FFF8F6] p-3.5">
             <p className="text-xs font-medium text-[#5F687C]">Supplier Payables Due</p>
-            <p className="mt-1 font-mono text-lg font-bold text-[#DC3545] tabular">PKR 890,000</p>
-            <p className="text-[11px] text-[#5F687C]">3 suppliers · MTD purchases 6.21M</p>
+            <p className="mt-1 font-mono text-lg font-bold text-[#DC3545] tabular">
+              {d ? formatPKR(d.payables) : "PKR 890,000"}
+            </p>
+            <p className="text-[11px] text-[#5F687C]">
+              {d ? `${d.supplierWithPayableCount} suppliers` : "3 suppliers · MTD purchases 6.21M"}
+            </p>
             <div className="mt-2.5 flex items-center justify-between text-xs font-semibold">
               <button
                 onClick={() => onNavigate("ledgers")}
@@ -275,7 +311,7 @@ export default function DashboardPage({ onNavigate }: Props) {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E4E7EC]">
-              {RECENT_INVOICES.map((inv) => (
+              {recentInvoices.map((inv) => (
                 <tr key={inv.id} className="hover:bg-[#F5F7FA]/70">
                   <td className="whitespace-nowrap px-5 py-3 font-mono text-xs font-semibold text-[#14243A]">
                     {inv.invoiceNo}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Download, FilePlus2, Printer, Receipt, Search } from "lucide-react";
+import { useInvoices } from "../api/erpQueries";
 import { RECENT_INVOICES } from "../data/mockData";
 import type { RouteId } from "../types/erp";
 import { formatPKR } from "../utils/format";
@@ -8,19 +9,37 @@ export default function DailySalesPage({ onNavigate }: { onNavigate: (r: RouteId
   const [dateTab, setDateTab] = useState("Today");
   const [statusFilter, setStatusFilter] = useState("All");
   const [search, setSearch] = useState("");
+  const invoicesQuery = useInvoices({ status: statusFilter, search });
 
-  const filtered = RECENT_INVOICES.filter((inv) => {
-    if (statusFilter !== "All" && inv.status !== statusFilter) return false;
-    if (
-      search &&
-      !`${inv.invoiceNo} ${inv.customer}`.toLowerCase().includes(search.toLowerCase())
-    ) {
-      return false;
-    }
-    return true;
-  });
+  const allInvoices = invoicesQuery.data
+    ? invoicesQuery.data.map((inv) => ({
+        id: inv.id,
+        invoiceNo: inv.invoiceNo,
+        dateTime: new Date(inv.postedAt).toLocaleString(),
+        customer: inv.customerName,
+        total: inv.total,
+        paid: inv.paid,
+        balance: inv.balance,
+        profit: inv.profit,
+        discount: inv.invoiceDiscount,
+        status: inv.status === "PAID" ? "Paid" : inv.status === "PARTIAL" ? "Partial" : "Credit",
+      }))
+    : RECENT_INVOICES;
 
-  const totals = RECENT_INVOICES.reduce(
+  const filtered = invoicesQuery.data
+    ? allInvoices
+    : RECENT_INVOICES.filter((inv) => {
+        if (statusFilter !== "All" && inv.status !== statusFilter) return false;
+        if (
+          search &&
+          !`${inv.invoiceNo} ${inv.customer}`.toLowerCase().includes(search.toLowerCase())
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+  const totals = allInvoices.reduce(
     (acc, inv) => ({
       sales: acc.sales + inv.total,
       paid: acc.paid + inv.paid,
@@ -62,7 +81,7 @@ export default function DailySalesPage({ onNavigate }: { onNavigate: (r: RouteId
         <MiniKpi label="Credit / Balance" value={formatPKR(totals.balance)} color="text-[#DC3545]" />
         <MiniKpi label="Total Discounts" value={formatPKR(totals.discount)} />
         <MiniKpi label="Est. Daily Profit" value={formatPKR(totals.profit)} color="text-[#16A36A]" />
-        <MiniKpi label="Invoices Count" value={String(RECENT_INVOICES.length)} />
+        <MiniKpi label="Invoices Count" value={String(allInvoices.length)} />
       </div>
 
       {/* Filters */}

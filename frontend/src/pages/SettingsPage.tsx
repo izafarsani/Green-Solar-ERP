@@ -1,10 +1,32 @@
 import { useState } from "react";
 import { Database, Printer, ShieldCheck, UserPlus } from "lucide-react";
+import { useSettings, useStaff } from "../api/erpQueries";
 import { STAFF } from "../data/mockData";
 
 export default function SettingsPage() {
   const [tab, setTab] = useState<"users" | "print" | "backup">("users");
   const [saved, setSaved] = useState(false);
+  const staffQuery = useStaff();
+  const settingsQuery = useSettings();
+
+  const staffList = staffQuery.data
+    ? staffQuery.data.map((m) => ({
+        id: m.id,
+        name: m.name,
+        email: m.email,
+        role:
+          m.role === "ADMIN"
+            ? "Admin / Owner"
+            : m.role === "INVENTORY"
+              ? "Inventory Manager"
+              : m.role === "MANAGER"
+                ? "Manager"
+                : "Cashier",
+        status: m.status === "ACTIVE" ? "Active" : "Invited",
+      }))
+    : STAFF;
+
+  const shopSetting = settingsQuery.data;
 
   return (
     <div className="space-y-6">
@@ -56,7 +78,7 @@ export default function SettingsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E4E7EC]">
-                {STAFF.map((member) => (
+                {staffList.map((member) => (
                   <tr key={member.id}>
                     <td className="px-5 py-3">
                       <p className="font-semibold text-[#182230]">{member.name}</p>
@@ -83,14 +105,16 @@ export default function SettingsPage() {
             <label className="block text-xs">
               <span className="mb-1 block font-semibold text-[#5F687C]">Shop Name</span>
               <input
-                defaultValue="Green Solar Mall — Lahore"
+                defaultValue={shopSetting?.shopName ?? "Green Solar Mall — Lahore"}
+                key={shopSetting?.shopName ?? "default-shop"}
                 className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
               />
             </label>
             <label className="block text-xs">
               <span className="mb-1 block font-semibold text-[#5F687C]">Invoice Prefix</span>
               <input
-                defaultValue="INV-2026-"
+                defaultValue={shopSetting?.invoicePrefix ?? "INV-2026-"}
+                key={shopSetting?.invoicePrefix ?? "default-prefix"}
                 className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 font-mono text-sm"
               />
             </label>

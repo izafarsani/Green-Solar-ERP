@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plus, Printer } from "lucide-react";
+import { useCustomers, useSuppliers } from "../api/erpQueries";
 import { INITIAL_CUSTOMERS, SUPPLIERS } from "../data/mockData";
 import type { CustomerAccount, RouteId } from "../types/erp";
 import { formatPKR, formatShortPKR } from "../utils/format";
@@ -9,16 +10,64 @@ interface Props {
   onNavigate: (r: RouteId) => void;
 }
 
-export default function LedgersPage({ customers, onNavigate }: Props) {
+export default function LedgersPage({ customers: fallbackCustomers, onNavigate }: Props) {
+  const customersQuery = useCustomers();
+  const suppliersQuery = useSuppliers();
+
+  const customers: CustomerAccount[] = customersQuery.data
+    ? customersQuery.data.map((c) => ({
+        id: c.id,
+        name: c.name,
+        phone: c.phone,
+        category: (c.category as CustomerAccount["category"]) || "Solar Installer",
+        city: c.city,
+        balance: c.balance,
+        creditLimit: c.creditLimit,
+        terms: c.terms,
+        entries: c.ledgerEntries.map((e) => ({
+          date: new Date(e.date).toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          }),
+          document: e.document,
+          debit: e.debit,
+          credit: e.credit,
+          runningBal: e.runningBal,
+        })),
+      }))
+    : fallbackCustomers;
+
+  const suppliers = suppliersQuery.data
+    ? suppliersQuery.data.map((s) => ({
+        id: s.id,
+        name: s.name,
+        phone: s.phone,
+        city: s.city,
+        payable: s.payable,
+        entries: s.ledgerEntries.map((e) => ({
+          date: new Date(e.date).toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          }),
+          document: e.document,
+          debit: e.debit,
+          credit: e.credit,
+          runningBal: e.runningBal,
+        })),
+      }))
+    : SUPPLIERS;
+
   const [tab, setTab] = useState<"customers" | "suppliers">("customers");
   const [selectedId, setSelectedId] = useState(INITIAL_CUSTOMERS[0].id);
   const [selectedSupId, setSelectedSupId] = useState(SUPPLIERS[0].id);
 
   const activeCustomer = customers.find((c) => c.id === selectedId) ?? customers[0];
-  const activeSupplier = SUPPLIERS.find((s) => s.id === selectedSupId) ?? SUPPLIERS[0];
+  const activeSupplier = suppliers.find((s) => s.id === selectedSupId) ?? suppliers[0];
 
   const totalReceivable = customers.reduce((s, c) => s + c.balance, 0);
-  const totalPayable = SUPPLIERS.reduce((s, x) => s + x.payable, 0);
+  const totalPayable = suppliers.reduce((s, x) => s + x.payable, 0);
 
   return (
     <div className="space-y-6">
@@ -107,7 +156,7 @@ export default function LedgersPage({ customers, onNavigate }: Props) {
                     </span>
                   </button>
                 ))
-              : SUPPLIERS.map((s) => (
+              : suppliers.map((s) => (
                   <button
                     key={s.id}
                     onClick={() => setSelectedSupId(s.id)}

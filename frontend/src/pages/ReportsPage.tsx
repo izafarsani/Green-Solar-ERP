@@ -1,9 +1,29 @@
 import { Download, Plus } from "lucide-react";
+import { useExpenses, useReportSummary } from "../api/erpQueries";
 import { EXPENSES } from "../data/mockData";
 import { formatPKR } from "../utils/format";
 
 export default function ReportsPage() {
-  const totalExpenses = EXPENSES.reduce((s, e) => s + e.amount, 0);
+  const expensesQuery = useExpenses();
+  const reportQuery = useReportSummary();
+  const r = reportQuery.data;
+
+  const expenseList = expensesQuery.data
+    ? expensesQuery.data.map((e) => ({
+        id: e.id,
+        date: new Date(e.date).toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        }),
+        category: e.category,
+        description: e.description,
+        method: e.method.replace(/_/g, " "),
+        amount: e.amount,
+      }))
+    : EXPENSES;
+
+  const totalExpenses = expenseList.reduce((s, e) => s + e.amount, 0);
 
   return (
     <div className="space-y-6">
@@ -33,15 +53,26 @@ export default function ReportsPage() {
             Profit &amp; Loss Summary (Dec 2026)
           </h2>
           <div className="space-y-3 text-sm">
-            <Row label="Net Sales (Posted)" value="PKR 8,450,000" bold />
-            <Row label="− Cost of Goods Sold (COGS)" value="PKR 7,165,500" muted />
+            <Row label="Net Sales (Posted)" value={r ? formatPKR(r.netSales) : "PKR 8,450,000"} bold />
+            <Row label="− Cost of Goods Sold (COGS)" value={r ? formatPKR(r.cogs) : "PKR 7,165,500"} muted />
             <div className="border-t border-[#E4E7EC] pt-2">
-              <Row label="Gross Profit (15.2% margin)" value="PKR 1,284,500" accent="text-[#16A36A]" bold />
+              <Row
+                label={`Gross Profit (${r ? r.grossMargin : 15.2}% margin)`}
+                value={r ? formatPKR(r.grossProfit) : "PKR 1,284,500"}
+                accent="text-[#16A36A]"
+                bold
+              />
             </div>
-            <Row label="− Operating Expenses" value={formatPKR(totalExpenses)} muted />
+            <Row
+              label="− Operating Expenses"
+              value={formatPKR(r ? r.operatingExpenses : totalExpenses)}
+              muted
+            />
             <div className="flex items-center justify-between rounded-lg bg-[#14243A] px-4 py-3 text-white">
               <span className="font-semibold">Net Profit (MTD)</span>
-              <span className="font-mono text-lg font-bold tabular text-[#C0FFD7]">PKR 912,000</span>
+              <span className="font-mono text-lg font-bold tabular text-[#C0FFD7]">
+                {r ? formatPKR(r.netProfit) : "PKR 912,000"}
+              </span>
             </div>
           </div>
         </section>
@@ -73,7 +104,7 @@ export default function ReportsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E4E7EC]">
-            {EXPENSES.map((e) => (
+            {expenseList.map((e) => (
               <tr key={e.id} className="hover:bg-[#F5F7FA]/70">
                 <td className="px-5 py-3 text-xs text-[#5F687C]">{e.date}</td>
                 <td className="px-5 py-3 text-xs font-semibold text-[#14243A]">{e.category}</td>
