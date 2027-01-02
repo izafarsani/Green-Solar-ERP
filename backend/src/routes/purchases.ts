@@ -2,7 +2,12 @@ import { Router, Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { prisma } from "../config/prisma";
 import { cacheDel } from "../config/redis";
-import { getChannelBalances, insufficientFundsError } from "../utils/balances";
+import {
+  formatChannelLabel,
+  getChannelBalances,
+  insufficientFundsError,
+  normalizeChannel,
+} from "../utils/balances";
 import { formatDocNumber } from "../utils/docNumbers";
 import { DASHBOARD_CACHE_KEY } from "./dashboard";
 
@@ -13,6 +18,7 @@ const createPurchaseSchema = z.object({
   supplierInvoiceNo: z.string().max(80).optional(),
   tradeDiscount: z.coerce.number().int().min(0).default(0),
   paid: z.coerce.number().int().min(0).default(0),
+  paymentMethod: z.string().max(40).default("Cash"),
   items: z
     .array(
       z.object({
@@ -45,8 +51,10 @@ router.post("/", async (req: Request, res: Response, next: NextFunction) => {
 
     if (parsed.paid > 0) {
       const balances = await getChannelBalances(prisma);
-      if (balances.totalAvailable <= 0 || parsed.paid > balances.totalAvailable) {
-        throw insufficientFundsError("available channels", balances.totalAvailable, parsed.paid);
+      const channel = normalizeChannel(parsed.paymentMethod);
+      const available = channel === "CASH" ? balances.cash : balances.bankRaast;
+      if (available <= 0 || parsed.paid > available) {
+        throw insufficientFundsError(formatChannelLabel(channel), available, parsed.paid);
       }
     }
 
@@ -135,7 +143,7 @@ router.post("/", async (req: Request, res: Response, next: NextFunction) => {
         await tx.ledgerEntry.create({
           data: {
             supplierId: supplier.id,
-            document: `PAY-${poNo.replace(/^PO-/, "")}`,
+            document: `PAY-${poNo.replace(/^PO-/, "")} (${parsed.paymentMethod})`,
             debit: paid,
             credit: 0,
             runningBal: finalPayable,

@@ -383,6 +383,7 @@ export function useCreatePurchase() {
       supplierInvoiceNo?: string;
       tradeDiscount: number;
       paid: number;
+      paymentMethod?: string;
       items: { productId: string; qty: number; unitCost?: number }[];
     }) =>
       apiRequest<{ data: { poNo: string } }>("/api/purchases", {

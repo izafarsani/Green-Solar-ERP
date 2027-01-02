@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { CheckCircle2, Plus, Trash2 } from "lucide-react";
-import { useCreatePurchase, useProducts, usePurchases, useSuppliers } from "../api/erpQueries";
+import {
+  useCreatePurchase,
+  useProducts,
+  usePurchases,
+  useReportSummary,
+  useSuppliers,
+} from "../api/erpQueries";
 import type { RouteId } from "../types/erp";
 import { formatPKR } from "../utils/format";
 
@@ -8,6 +14,7 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
   const products = useProducts().data ?? [];
   const suppliers = useSuppliers().data ?? [];
   const receipts = usePurchases().data ?? [];
+  const balances = useReportSummary().data?.balances;
   const createPurchase = useCreatePurchase();
 
   const [supplierId, setSupplierId] = useState("");
@@ -16,6 +23,7 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
   const [lines, setLines] = useState<{ productId: string; qty: number }[]>([]);
   const [tradeDisc, setTradeDisc] = useState(0);
   const [paidNow, setPaidNow] = useState(0);
+  const [paymentMethod, setPaymentMethod] = useState<"Cash" | "Bank Transfer" | "Raast">("Cash");
   const [savedPo, setSavedPo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,6 +47,7 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
         supplierInvoiceNo: biltyNo || undefined,
         tradeDiscount: tradeDisc,
         paid: paidNow,
+        paymentMethod,
         items: lines,
       });
       setSavedPo(res.data.poNo);
@@ -272,6 +281,46 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
                 {formatPKR(netTotal)}
               </span>
             </div>
+            {balances && (
+              <div className="grid grid-cols-2 gap-2 rounded-lg bg-[#F5F7FA] p-2.5 text-xs">
+                <div>
+                  <span className="text-[#5F687C]">Available Cash</span>
+                  <p
+                    className={`font-mono font-bold tabular ${
+                      balances.cash <= 0 ? "text-[#DC3545]" : "text-[#16A36A]"
+                    }`}
+                  >
+                    {formatPKR(Math.max(0, balances.cash))}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[#5F687C]">Bank / Raast</span>
+                  <p
+                    className={`font-mono font-bold tabular ${
+                      balances.bankRaast <= 0 ? "text-[#DC3545]" : "text-[#16A36A]"
+                    }`}
+                  >
+                    {formatPKR(Math.max(0, balances.bankRaast))}
+                  </p>
+                </div>
+              </div>
+            )}
+            <label className="block pt-1">
+              <span className="mb-1 block text-xs font-semibold text-[#5F687C]">
+                Payment Channel
+              </span>
+              <select
+                value={paymentMethod}
+                onChange={(e) =>
+                  setPaymentMethod(e.target.value as "Cash" | "Bank Transfer" | "Raast")
+                }
+                className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm font-medium outline-none focus:border-[#16A36A] focus:bg-white"
+              >
+                <option value="Cash">Cash</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Raast">Raast</option>
+              </select>
+            </label>
             <label className="block pt-1">
               <span className="mb-1 block text-xs font-semibold text-[#5F687C]">
                 Amount Paid Now (PKR)
