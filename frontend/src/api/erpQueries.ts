@@ -507,6 +507,60 @@ export function useInviteStaff() {
   });
 }
 
+export interface ApiFundTransaction {
+  id: string;
+  type: "OPENING_BALANCE" | "TRANSFER";
+  fromChannel: "CASH" | "BANK_RAAST" | null;
+  toChannel: "CASH" | "BANK_RAAST";
+  amount: number;
+  notes: string | null;
+  createdAt: string;
+}
+
+export function useFunds() {
+  return useQuery({
+    queryKey: ["erp", "funds"],
+    queryFn: async () => {
+      const res = await apiRequest<{
+        data: {
+          balances: { cash: number; bankRaast: number; totalAvailable: number };
+          transactions: ApiFundTransaction[];
+        };
+      }>("/api/funds");
+      return res.data;
+    },
+  });
+}
+
+export function useAddOpeningBalance() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { channel: "CASH" | "BANK_RAAST"; amount: number; notes?: string }) =>
+      apiRequest("/api/funds/opening-balance", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["erp"] }),
+  });
+}
+
+export function useTransferFunds() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      fromChannel: "CASH" | "BANK_RAAST";
+      toChannel: "CASH" | "BANK_RAAST";
+      amount: number;
+      notes?: string;
+    }) =>
+      apiRequest("/api/funds/transfer", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["erp"] }),
+  });
+}
+
 export function useLogin() {
   return useMutation({
     mutationFn: (payload: { email: string; password: string }) =>

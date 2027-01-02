@@ -354,3 +354,20 @@ model Expense {
   @@index([date])
   @@index([category])
 }
+
+enum FundTxType {
+  OPENING_BALANCE
+  TRANSFER
+}
+
+model FundTransaction {
+  id          String     @id @default(cuid())
+  type        FundTxType
+  fromChannel String?
+  toChannel   String
+  amount      Int
+  notes       String?
+  createdAt   DateTime   @default(now())
+
+  @@index([createdAt])
+}

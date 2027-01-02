@@ -10,6 +10,7 @@ import authRouter from "./routes/auth";
 import customersRouter from "./routes/customers";
 import dashboardRouter from "./routes/dashboard";
 import expensesRouter from "./routes/expenses";
+import fundsRouter from "./routes/funds";
 import healthRouter from "./routes/health";
 import invoicesRouter from "./routes/invoices";
 import leadsRouter from "./routes/leads";
@@ -65,6 +66,7 @@ app.use("/api/invoices", requireAuth, invoicesRouter);
 app.use("/api/quotations", requireAuth, quotationsRouter);
 app.use("/api/purchases", requireAuth, purchasesRouter);
 app.use("/api/expenses", requireAuth, expensesRouter);
+app.use("/api/funds", requireAuth, fundsRouter);
 app.use("/api/settings", requireAuth, settingsRouter);
 
 // Legacy starter CRM routes (protected)

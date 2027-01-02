@@ -19,7 +19,7 @@ export function formatChannelLabel(channel: ChannelKey): string {
 }
 
 export async function getChannelBalances(db: PrismaClient): Promise<ChannelBalances> {
-  const [invoices, expenses, customerReceipts, supplierPayments] = await Promise.all([
+  const [invoices, expenses, customerReceipts, supplierPayments, fundTxs] = await Promise.all([
     db.invoice.findMany({ select: { method: true, paid: true } }),
     db.expense.findMany({ select: { method: true, amount: true } }),
     db.ledgerEntry.findMany({
@@ -37,6 +37,7 @@ export async function getChannelBalances(db: PrismaClient): Promise<ChannelBalan
       },
       select: { document: true, debit: true },
     }),
+    db.fundTransaction.findMany(),
   ]);
 
   let cashIn = 0;
@@ -64,6 +65,19 @@ export async function getChannelBalances(db: PrismaClient): Promise<ChannelBalan
   for (const p of supplierPayments) {
     if (normalizeChannel(p.document) === "CASH") cashOut += p.debit;
     else bankOut += p.debit;
+  }
+
+  for (const tx of fundTxs) {
+    if (tx.type === "OPENING_BALANCE") {
+      if (tx.toChannel === "CASH") cashIn += tx.amount;
+      else bankIn += tx.amount;
+    } else if (tx.type === "TRANSFER") {
+      if (tx.fromChannel === "CASH") cashOut += tx.amount;
+      else if (tx.fromChannel === "BANK_RAAST") bankOut += tx.amount;
+
+      if (tx.toChannel === "CASH") cashIn += tx.amount;
+      else if (tx.toChannel === "BANK_RAAST") bankIn += tx.amount;
+    }
   }
 
   const cash = cashIn - cashOut;
