@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Plus, Printer, Wallet } from "lucide-react";
 import {
+  useCreateSupplier,
   useCustomers,
   useRecordCustomerReceipt,
   useRecordSupplierPayment,
@@ -17,15 +18,37 @@ export default function LedgersPage({ onNavigate }: { onNavigate: (r: RouteId) =
   const balances = useReportSummary().data?.balances;
   const recordReceipt = useRecordCustomerReceipt();
   const recordPayment = useRecordSupplierPayment();
+  const createSupplier = useCreateSupplier();
 
   const [tab, setTab] = useState<"customers" | "suppliers">("customers");
   const [selectedId, setSelectedId] = useState<string>("");
   const [selectedSupId, setSelectedSupId] = useState<string>("");
   const [showMoneyModal, setShowMoneyModal] = useState(false);
+  const [showSupplierModal, setShowSupplierModal] = useState(false);
+  const [supplierError, setSupplierError] = useState<string | null>(null);
   const [amount, setAmount] = useState(0);
   const [method, setMethod] = useState("Bank / Raast");
   const [notes, setNotes] = useState("");
   const [moneyError, setMoneyError] = useState<string | null>(null);
+
+  const handleCreateSupplier = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSupplierError(null);
+    const fd = new FormData(e.currentTarget);
+    try {
+      const res = await createSupplier.mutateAsync({
+        name: String(fd.get("name") || "").trim(),
+        phone: String(fd.get("phone") || "").trim(),
+        city: String(fd.get("city") || "Lahore").trim(),
+        address: String(fd.get("address") || "").trim() || undefined,
+        payable: Number(fd.get("payable") || 0),
+      });
+      setSelectedSupId(res.data.id);
+      setShowSupplierModal(false);
+    } catch (err) {
+      setSupplierError(err instanceof Error ? err.message : "Failed to add supplier");
+    }
+  };
 
   const activeCustomer = customers.find((c) => c.id === selectedId) ?? customers[0];
   const activeSupplier = suppliers.find((s) => s.id === selectedSupId) ?? suppliers[0];
@@ -92,10 +115,17 @@ export default function LedgersPage({ onNavigate }: { onNavigate: (r: RouteId) =
             {tab === "customers" ? "Record Receipt" : "Record Payment"}
           </button>
           <button
-            onClick={() => onNavigate("add-customer")}
+            onClick={() => {
+              if (tab === "customers") {
+                onNavigate("add-customer");
+              } else {
+                setSupplierError(null);
+                setShowSupplierModal(true);
+              }
+            }}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#16A36A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#128A59]"
           >
-            <Plus className="h-3.5 w-3.5" /> New Customer
+            <Plus className="h-3.5 w-3.5" /> {tab === "customers" ? "New Customer" : "New Supplier"}
           </button>
         </div>
       </div>
@@ -305,6 +335,79 @@ export default function LedgersPage({ onNavigate }: { onNavigate: (r: RouteId) =
                 className="rounded-full bg-[#16A36A] px-5 py-2 text-xs font-semibold text-white"
               >
                 Save Entry
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+      {showSupplierModal && (
+        <Modal title="Add New Supplier" onClose={() => setShowSupplierModal(false)}>
+          <form onSubmit={handleCreateSupplier} className="space-y-3">
+            <label className="block text-xs">
+              <span className="mb-1 block font-semibold text-[#5F687C]">Supplier Name *</span>
+              <input
+                name="name"
+                required
+                placeholder="e.g. SunPower Distributors Karachi"
+                className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs">
+                <span className="mb-1 block font-semibold text-[#5F687C]">Phone *</span>
+                <input
+                  name="phone"
+                  required
+                  placeholder="+92 300 0000000"
+                  className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="block text-xs">
+                <span className="mb-1 block font-semibold text-[#5F687C]">City</span>
+                <input
+                  name="city"
+                  defaultValue="Lahore"
+                  className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
+                />
+              </label>
+            </div>
+            <label className="block text-xs">
+              <span className="mb-1 block font-semibold text-[#5F687C]">Address</span>
+              <input
+                name="address"
+                placeholder="Optional office/warehouse address"
+                className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="mb-1 block font-semibold text-[#5F687C]">Opening Payable (PKR)</span>
+              <input
+                name="payable"
+                type="number"
+                min={0}
+                defaultValue={0}
+                className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 font-mono text-sm"
+              />
+            </label>
+            {supplierError && (
+              <p className="rounded-lg bg-[#FFDAD6] px-3 py-2 text-xs font-medium text-[#93000A]">
+                {supplierError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowSupplierModal(false)}
+                className="rounded-full border border-[#E4E7EC] px-4 py-2 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={createSupplier.isPending}
+                className="rounded-full bg-[#16A36A] px-5 py-2 text-xs font-semibold text-white"
+              >
+                {createSupplier.isPending ? "Saving..." : "Save Supplier"}
               </button>
             </div>
           </form>

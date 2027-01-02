@@ -344,6 +344,24 @@ export function useSuppliers() {
   });
 }
 
+export function useCreateSupplier() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      name: string;
+      phone: string;
+      city: string;
+      address?: string;
+      payable?: number;
+    }) =>
+      apiRequest<{ data: ApiSupplier }>("/api/suppliers", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["erp"] }),
+  });
+}
+
 export function useRecordSupplierPayment() {
   const qc = useQueryClient();
   return useMutation({

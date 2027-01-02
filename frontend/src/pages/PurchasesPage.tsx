@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { CheckCircle2, Plus, Trash2 } from "lucide-react";
 import {
   useCreatePurchase,
+  useCreateSupplier,
   useProducts,
   usePurchases,
   useReportSummary,
   useSuppliers,
 } from "../api/erpQueries";
+import Modal from "../components/Modal";
 import type { RouteId } from "../types/erp";
 import { formatPKR } from "../utils/format";
 
@@ -16,8 +18,11 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
   const receipts = usePurchases().data ?? [];
   const balances = useReportSummary().data?.balances;
   const createPurchase = useCreatePurchase();
+  const createSupplier = useCreateSupplier();
 
   const [supplierId, setSupplierId] = useState("");
+  const [showSupplierModal, setShowSupplierModal] = useState(false);
+  const [supplierError, setSupplierError] = useState<string | null>(null);
   const [biltyNo, setBiltyNo] = useState("");
   const [selectedProd, setSelectedProd] = useState("");
   const [lines, setLines] = useState<{ productId: string; qty: number }[]>([]);
@@ -92,8 +97,20 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 lg:col-span-2">
           <div className="grid gap-3 rounded-[10px] border border-[#E4E7EC] bg-white p-4 sm:grid-cols-2">
-            <label className="block text-xs">
-              <span className="mb-1 block font-semibold text-[#5F687C]">Supplier</span>
+            <div className="block text-xs">
+              <div className="mb-1 flex items-center justify-between">
+                <span className="font-semibold text-[#5F687C]">Supplier</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSupplierError(null);
+                    setShowSupplierModal(true);
+                  }}
+                  className="font-semibold text-[#16A36A] hover:underline"
+                >
+                  + New Supplier
+                </button>
+              </div>
               <select
                 value={activeSupplierId}
                 onChange={(e) => setSupplierId(e.target.value)}
@@ -105,7 +122,7 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
             <label className="block text-xs">
               <span className="mb-1 block font-semibold text-[#5F687C]">
                 Supplier Invoice / Bilty #
@@ -348,6 +365,88 @@ export default function PurchasesPage({ onNavigate }: { onNavigate: (r: RouteId)
           </div>
         </aside>
       </div>
+      {showSupplierModal && (
+        <Modal title="Add New Supplier" onClose={() => setShowSupplierModal(false)}>
+          <form
+            onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+              e.preventDefault();
+              setSupplierError(null);
+              const fd = new FormData(e.currentTarget);
+              try {
+                const res = await createSupplier.mutateAsync({
+                  name: String(fd.get("name") || "").trim(),
+                  phone: String(fd.get("phone") || "").trim(),
+                  city: String(fd.get("city") || "Lahore").trim(),
+                  payable: Number(fd.get("payable") || 0),
+                });
+                setSupplierId(res.data.id);
+                setShowSupplierModal(false);
+              } catch (err) {
+                setSupplierError(err instanceof Error ? err.message : "Failed to add supplier");
+              }
+            }}
+            className="space-y-3"
+          >
+            <label className="block text-xs">
+              <span className="mb-1 block font-semibold text-[#5F687C]">Supplier Name *</span>
+              <input
+                name="name"
+                required
+                className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-xs">
+                <span className="mb-1 block font-semibold text-[#5F687C]">Phone *</span>
+                <input
+                  name="phone"
+                  required
+                  className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="block text-xs">
+                <span className="mb-1 block font-semibold text-[#5F687C]">City</span>
+                <input
+                  name="city"
+                  defaultValue="Lahore"
+                  className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 text-sm"
+                />
+              </label>
+            </div>
+            <label className="block text-xs">
+              <span className="mb-1 block font-semibold text-[#5F687C]">Opening Payable (PKR)</span>
+              <input
+                name="payable"
+                type="number"
+                min={0}
+                defaultValue={0}
+                className="w-full rounded-lg border border-[#E4E7EC] bg-[#F5F7FA] px-3 py-2 font-mono text-sm"
+              />
+            </label>
+            {supplierError && (
+              <p className="rounded-lg bg-[#FFDAD6] px-3 py-2 text-xs font-medium text-[#93000A]">
+                {supplierError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowSupplierModal(false)}
+                className="rounded-full border border-[#E4E7EC] px-4 py-2 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={createSupplier.isPending}
+                className="rounded-full bg-[#16A36A] px-5 py-2 text-xs font-semibold text-white"
+              >
+                {createSupplier.isPending ? "Saving..." : "Save Supplier"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }
